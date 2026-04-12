@@ -21,6 +21,17 @@ builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.SlidingExpiration = true;
+});
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("AdminOnly", p => p.RequireRole(Coshkat.Domain.Enums.UserRoles.Admin));
+    options.AddPolicy("SupervisorOrAdmin", p => p.RequireRole(
+        Coshkat.Domain.Enums.UserRoles.Admin,
+        Coshkat.Domain.Enums.UserRoles.Supervisor));
+    options.AddPolicy("AnyAuthenticated", p => p.RequireAuthenticatedUser());
 });
 
 builder.Services.AddControllersWithViews();
