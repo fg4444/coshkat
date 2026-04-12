@@ -1,0 +1,52 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.Rendering;
+
+namespace Coshkat.Web.Areas.Admin.Models;
+
+public class UserViewModel
+{
+    public string? Id { get; set; }
+
+    [Required(ErrorMessage = "الاسم مطلوب")]
+    [StringLength(200)]
+    [Display(Name = "الاسم الكامل")]
+    public string FullName { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "البريد الإلكتروني مطلوب")]
+    [EmailAddress(ErrorMessage = "البريد الإلكتروني غير صحيح")]
+    [Display(Name = "البريد الإلكتروني")]
+    public string Email { get; set; } = string.Empty;
+
+    [StringLength(20)]
+    [Phone(ErrorMessage = "رقم الجوال غير صحيح")]
+    [Display(Name = "الجوال")]
+    public string? PhoneNumber { get; set; }
+
+    [Required(ErrorMessage = "الدور مطلوب")]
+    [Display(Name = "الدور")]
+    public string Role { get; set; } = string.Empty;
+
+    [Display(Name = "الموقع")]
+    public int? LocationId { get; set; }
+
+    [Display(Name = "نشط")]
+    public bool IsActive { get; set; } = true;
+
+    [DataType(DataType.Password)]
+    [Display(Name = "كلمة المرور")]
+    [StringLength(100, MinimumLength = 6, ErrorMessage = "كلمة المرور 6 أحرف على الأقل")]
+    public string? Password { get; set; }
+
+    public IEnumerable<SelectListItem> RoleOptions { get; set; } = [];
+    public IEnumerable<SelectListItem> LocationOptions { get; set; } = [];
+}
+
+public class UserListItemViewModel
+{
+    public string Id { get; set; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string Role { get; set; } = string.Empty;
+    public string? LocationName { get; set; }
+    public bool IsActive { get; set; }
+}

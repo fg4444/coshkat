@@ -1,0 +1,34 @@
+@model Coshkat.Web.Areas.Admin.Models.CategoryViewModel
+@{ ViewData["Title"] = Model.Id == 0 ? "إضافة تصنيف" : "تعديل تصنيف"; }
+
+<h3><i class="bi bi-tags"></i> @ViewData["Title"]</h3>
+
+<div class="card mt-3">
+    <div class="card-body">
+        <form asp-action="Save" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label asp-for="Name" class="form-label"></label>
+                    <input asp-for="Name" class="form-control" />
+                    <span asp-validation-for="Name" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Icon" class="form-label"></label>
+                    <input asp-for="Icon" class="form-control" placeholder="heart" />
+                    <small class="text-muted">مثال: heart, gift, book — من <a href="https://icons.getbootstrap.com" target="_blank">Bootstrap Icons</a></small>
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> حفظ</button>
+                <a asp-action="Index" class="btn btn-secondary"><i class="bi bi-x-circle"></i> إلغاء</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

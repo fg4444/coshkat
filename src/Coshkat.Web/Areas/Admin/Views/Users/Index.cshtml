@@ -1,0 +1,48 @@
+@model IEnumerable<Coshkat.Web.Areas.Admin.Models.UserListItemViewModel>
+@{ ViewData["Title"] = "المستخدمون"; }
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3><i class="bi bi-person-badge"></i> المستخدمون</h3>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-circle"></i> إضافة مستخدم</a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-striped table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>الاسم</th>
+                    <th>البريد</th>
+                    <th>الدور</th>
+                    <th>الموقع</th>
+                    <th>الحالة</th>
+                    <th class="text-end">الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (!Model.Any())
+            { <tr><td colspan="6" class="text-center text-muted py-4">لا يوجد مستخدمون</td></tr> }
+            @foreach (var u in Model)
+            {
+                <tr>
+                    <td>@u.FullName</td>
+                    <td dir="ltr">@u.Email</td>
+                    <td><span class="badge bg-info">@u.Role</span></td>
+                    <td>@(u.LocationName ?? "—")</td>
+                    <td>
+                        @if (u.IsActive) { <span class="badge bg-success">نشط</span> }
+                        else { <span class="badge bg-secondary">معطّل</span> }
+                    </td>
+                    <td class="text-end">
+                        <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                        <form asp-action="Delete" asp-route-id="@u.Id" method="post" class="d-inline" onsubmit="return confirm('تعطيل المستخدم؟');">
+                            @Html.AntiForgeryToken()
+                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-slash-circle"></i></button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
