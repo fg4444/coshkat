@@ -4,6 +4,7 @@ using Coshkat.Infrastructure.Identity;
 using Coshkat.Infrastructure.Persistence;
 using Coshkat.Web.Models.Donations;
 using Coshkat.Web.Services;
+using Coshkat.Web.Services.Audit;
 using Coshkat.Web.Services.WhatsApp;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -20,17 +21,20 @@ public class DonationsController : Controller
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IReceiptNumberGenerator _receiptGenerator;
     private readonly IWhatsAppService _whatsApp;
+    private readonly IAuditService _audit;
 
     public DonationsController(
         AppDbContext db,
         UserManager<ApplicationUser> userManager,
         IReceiptNumberGenerator receiptGenerator,
-        IWhatsAppService whatsApp)
+        IWhatsAppService whatsApp,
+        IAuditService audit)
     {
         _db = db;
         _userManager = userManager;
         _receiptGenerator = receiptGenerator;
         _whatsApp = whatsApp;
+        _audit = audit;
     }
 
     public async Task<IActionResult> Index()
@@ -166,6 +170,8 @@ public class DonationsController : Controller
         };
         _db.Donations.Add(donation);
         await _db.SaveChangesAsync();
+
+        await _audit.LogAsync("Create", "Donation", donation.Id.ToString(), $"{receipt} — {vm.Amount} — ProjectId={vm.ProjectId}");
 
         await TrySendWhatsAppAsync(donation);
 

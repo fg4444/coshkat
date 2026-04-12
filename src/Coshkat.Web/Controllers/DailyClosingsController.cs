@@ -3,6 +3,7 @@ using Coshkat.Domain.Enums;
 using Coshkat.Infrastructure.Identity;
 using Coshkat.Infrastructure.Persistence;
 using Coshkat.Web.Models.DailyClosings;
+using Coshkat.Web.Services.Audit;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -15,11 +16,13 @@ public class DailyClosingsController : Controller
 {
     private readonly AppDbContext _db;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IAuditService _audit;
 
-    public DailyClosingsController(AppDbContext db, UserManager<ApplicationUser> userManager)
+    public DailyClosingsController(AppDbContext db, UserManager<ApplicationUser> userManager, IAuditService audit)
     {
         _db = db;
         _userManager = userManager;
+        _audit = audit;
     }
 
     private async Task<bool> IsFeatureEnabledAsync()
@@ -183,6 +186,8 @@ public class DailyClosingsController : Controller
             d.DailyClosingId = closing.Id;
         await _db.SaveChangesAsync();
 
+        await _audit.LogAsync("Submit", "DailyClosing", closing.Id.ToString(), $"Total={closing.GrandTotal:N2}, Count={donations.Count}");
+
         TempData["Success"] = $"تم تسليم إقفال اليوم — {closing.GrandTotal:N2} ريال";
         return RedirectToAction(nameof(Details), new { id = closing.Id });
     }
@@ -269,6 +274,8 @@ public class DailyClosingsController : Controller
         closing.ApprovedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
 
+        await _audit.LogAsync("Approve", "DailyClosing", closing.Id.ToString());
+
         TempData["Success"] = "تم اعتماد الإقفال";
         return RedirectToAction(nameof(Details), new { id });
     }
@@ -293,6 +300,8 @@ public class DailyClosingsController : Controller
         foreach (var d in closing.Donations)
             d.DailyClosingId = null;
         await _db.SaveChangesAsync();
+
+        await _audit.LogAsync("Reject", "DailyClosing", closing.Id.ToString(), reason);
 
         TempData["Success"] = "تم رفض الإقفال وإعادة التبرعات لحالة مفتوحة";
         return RedirectToAction(nameof(Details), new { id });

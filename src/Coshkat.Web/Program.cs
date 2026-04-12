@@ -39,6 +39,8 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddScoped<IReceiptNumberGenerator, ReceiptNumberGenerator>();
 builder.Services.Configure<WhatsAppOptions>(builder.Configuration.GetSection(WhatsAppOptions.SectionName));
 builder.Services.AddHttpClient<IWhatsAppService, UltraMsgWhatsAppService>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<Coshkat.Web.Services.Audit.IAuditService, Coshkat.Web.Services.Audit.AuditService>();
 
 builder.Services.AddControllersWithViews();
 
