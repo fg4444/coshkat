@@ -1,0 +1,146 @@
+@model Coshkat.Web.Models.Reports.ReportResultViewModel
+@{ ViewData["Title"] = "التقارير"; }
+
+<h3><i class="bi bi-graph-up"></i> التقارير</h3>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-2">
+                <label class="form-label">من تاريخ</label>
+                <input type="date" name="FromDate" class="form-control" value="@Model.Filter.FromDate?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">إلى تاريخ</label>
+                <input type="date" name="ToDate" class="form-control" value="@Model.Filter.ToDate?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">الموقع</label>
+                <select name="LocationId" asp-items="Model.Filter.Locations" class="form-select">
+                    <option value="">— الكل —</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">المشروع</label>
+                <select name="ProjectId" asp-items="Model.Filter.Projects" class="form-select">
+                    <option value="">— الكل —</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">التصنيف</label>
+                <select name="CategoryId" asp-items="Model.Filter.Categories" class="form-select">
+                    <option value="">— الكل —</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">الموظف</label>
+                <select name="EmployeeId" asp-items="Model.Filter.Employees" class="form-select">
+                    <option value="">— الكل —</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">تجميع حسب</label>
+                <select name="GroupBy" class="form-select">
+                    <option value="Project" selected="@(Model.Filter.GroupBy == "Project")">المشروع</option>
+                    <option value="Location" selected="@(Model.Filter.GroupBy == "Location")">الموقع</option>
+                    <option value="Category" selected="@(Model.Filter.GroupBy == "Category")">التصنيف</option>
+                    <option value="Employee" selected="@(Model.Filter.GroupBy == "Employee")">الموظف</option>
+                    <option value="PaymentType" selected="@(Model.Filter.GroupBy == "PaymentType")">نوع الدفع</option>
+                    <option value="Day" selected="@(Model.Filter.GroupBy == "Day")">اليوم</option>
+                </select>
+            </div>
+            <div class="col-md-9 align-self-end">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> عرض التقرير</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">إعادة تعيين</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="text-muted small">الإجمالي</div>
+                <div class="fs-4 fw-bold text-success">@Model.GrandTotal.ToString("N2")</div>
+                <div class="text-muted small">@Model.GrandCount عملية</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="text-muted small">نقدي</div>
+                <div class="fs-5 fw-bold">@Model.CashTotal.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="text-muted small">POS</div>
+                <div class="fs-5 fw-bold">@Model.PosTotal.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="text-muted small">تحويل</div>
+                <div class="fs-5 fw-bold">@Model.BankTransferTotal.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="text-muted small">تبرعات عينية</div>
+                <div class="fs-5 fw-bold">@Model.InKindCount</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">النتائج (@Model.Rows.Count)</div>
+    <div class="card-body p-0">
+        <table class="table table-striped mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>المجموعة</th>
+                    <th class="text-center">عدد العمليات</th>
+                    <th class="text-end">الإجمالي</th>
+                    <th class="text-end">النسبة</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (!Model.Rows.Any())
+            {
+                <tr><td colspan="4" class="text-center text-muted py-4">لا توجد بيانات</td></tr>
+            }
+            @foreach (var r in Model.Rows)
+            {
+                var pct = Model.GrandTotal > 0 ? (r.Amount / Model.GrandTotal * 100) : 0;
+                <tr>
+                    <td>@r.GroupName</td>
+                    <td class="text-center">@r.Count</td>
+                    <td class="text-end fw-bold">@r.Amount.ToString("N2")</td>
+                    <td class="text-end">
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar bg-success" style="width: @pct.ToString("F1")%">
+                                @pct.ToString("F1")%
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-3 text-end">
+    <button onclick="window.print()" class="btn btn-outline-secondary">
+        <i class="bi bi-printer"></i> طباعة
+    </button>
+</div>

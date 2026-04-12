@@ -1,58 +1,110 @@
-@{
-    ViewData["Title"] = "الرئيسية";
-}
+@model Coshkat.Web.Models.Dashboard.DashboardViewModel
+@{ ViewData["Title"] = "الرئيسية"; }
 
-<div class="row mb-4">
-    <div class="col-12">
-        <div class="card bg-primary text-white">
-            <div class="card-body p-4">
-                <h2 class="mb-1"><i class="bi bi-heart-fill"></i> أهلاً بك في كوشكات</h2>
-                <p class="mb-0 opacity-75">نظام إدارة استقبال التبرعات للمشاريع الخيرية</p>
-            </div>
-        </div>
-    </div>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3><i class="bi bi-speedometer2"></i> لوحة المعلومات</h3>
+    <span class="badge bg-primary fs-6">@Model.Scope</span>
 </div>
 
 <div class="row g-3">
     <div class="col-md-3">
-        <div class="card text-center">
+        <div class="card text-center border-success">
             <div class="card-body">
-                <i class="bi bi-geo-alt-fill text-primary" style="font-size: 2.5rem;"></i>
-                <h5 class="mt-2">المواقع</h5>
-                <p class="text-muted small mb-0">إدارة مواقع الاستقبال</p>
+                <div class="text-muted small">تبرعات اليوم</div>
+                <div class="fs-3 fw-bold text-success">@Model.TodayTotal.ToString("N2")</div>
+                <div class="text-muted small">@Model.TodayCount عملية</div>
             </div>
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card text-center">
+        <div class="card text-center border-primary">
             <div class="card-body">
-                <i class="bi bi-folder-fill text-success" style="font-size: 2.5rem;"></i>
-                <h5 class="mt-2">المشاريع</h5>
-                <p class="text-muted small mb-0">إدارة المشاريع الخيرية</p>
+                <div class="text-muted small">تبرعات الشهر</div>
+                <div class="fs-3 fw-bold text-primary">@Model.MonthTotal.ToString("N2")</div>
+                <div class="text-muted small">@Model.MonthCount عملية</div>
             </div>
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card text-center">
+        <div class="card text-center border-info">
             <div class="card-body">
-                <i class="bi bi-cash-stack text-warning" style="font-size: 2.5rem;"></i>
-                <h5 class="mt-2">التبرعات</h5>
-                <p class="text-muted small mb-0">تسجيل واستقبال التبرعات</p>
+                <div class="text-muted small">إجمالي السنة</div>
+                <div class="fs-3 fw-bold text-info">@Model.YearTotal.ToString("N2")</div>
             </div>
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card text-center">
+        <div class="card text-center border-warning">
             <div class="card-body">
-                <i class="bi bi-graph-up text-info" style="font-size: 2.5rem;"></i>
-                <h5 class="mt-2">التقارير</h5>
-                <p class="text-muted small mb-0">تقارير وإحصائيات</p>
+                <div class="text-muted small">مشاريع نشطة</div>
+                <div class="fs-3 fw-bold text-warning">@Model.ActiveProjects</div>
+                @if (Model.PendingClosings > 0)
+                {
+                    <a asp-controller="DailyClosings" asp-action="Index" class="badge bg-danger text-decoration-none">
+                        @Model.PendingClosings إقفال بانتظار الاعتماد
+                    </a>
+                }
             </div>
         </div>
     </div>
 </div>
 
-<div class="alert alert-info mt-4">
-    <i class="bi bi-info-circle"></i>
-    شاشات الإدارة ستضاف في المراحل القادمة (Phase 3+).
+<div class="row mt-4 g-3">
+    @if (Model.TopProjects.Any())
+    {
+        <div class="col-md-@(Model.TopLocations.Any() || Model.TopEmployees.Any() ? "4" : "12")">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-trophy"></i> أعلى 5 مشاريع هذا الشهر</div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var p in Model.TopProjects)
+                    {
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>@p.Name</span>
+                            <strong class="text-success">@p.Amount.ToString("N2")</strong>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    }
+    @if (Model.TopLocations.Any())
+    {
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-geo-alt"></i> أعلى 5 مواقع</div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var l in Model.TopLocations)
+                    {
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>@l.Name</span>
+                            <strong class="text-primary">@l.Amount.ToString("N2")</strong>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    }
+    @if (Model.TopEmployees.Any())
+    {
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-person-badge"></i> أعلى 5 موظفين</div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var e in Model.TopEmployees)
+                    {
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>@e.Name</span>
+                            <strong class="text-info">@e.Amount.ToString("N2")</strong>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="mt-4 text-center">
+    <a asp-controller="Reports" asp-action="Index" class="btn btn-outline-primary">
+        <i class="bi bi-graph-up"></i> التقارير التفصيلية
+    </a>
 </div>
