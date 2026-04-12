@@ -4,6 +4,7 @@ using Coshkat.Infrastructure.Identity;
 using Coshkat.Infrastructure.Persistence;
 using Coshkat.Web.Models.Donations;
 using Coshkat.Web.Services;
+using Coshkat.Web.Services.WhatsApp;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -18,15 +19,18 @@ public class DonationsController : Controller
     private readonly AppDbContext _db;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IReceiptNumberGenerator _receiptGenerator;
+    private readonly IWhatsAppService _whatsApp;
 
     public DonationsController(
         AppDbContext db,
         UserManager<ApplicationUser> userManager,
-        IReceiptNumberGenerator receiptGenerator)
+        IReceiptNumberGenerator receiptGenerator,
+        IWhatsAppService whatsApp)
     {
         _db = db;
         _userManager = userManager;
         _receiptGenerator = receiptGenerator;
+        _whatsApp = whatsApp;
     }
 
     public async Task<IActionResult> Index()
@@ -163,6 +167,8 @@ public class DonationsController : Controller
         _db.Donations.Add(donation);
         await _db.SaveChangesAsync();
 
+        await TrySendWhatsAppAsync(donation);
+
         if (project.AutoCloseOnTarget && project.TargetAmount.HasValue)
         {
             var total = await _db.Donations
@@ -211,6 +217,55 @@ public class DonationsController : Controller
             .Select(p => new { id = p.Id, name = p.Name })
             .ToListAsync();
         return Json(projects);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResendWhatsApp(int id)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null) return Challenge();
+
+        var donation = await _db.Donations
+            .Include(d => d.Project)
+            .Include(d => d.Location)
+            .Include(d => d.Donor)
+            .FirstOrDefaultAsync(d => d.Id == id);
+        if (donation is null) return NotFound();
+
+        if (User.IsInRole(UserRoles.Employee) && donation.EmployeeId != user.Id)
+            return Forbid();
+
+        var sent = await TrySendWhatsAppAsync(donation);
+        TempData[sent ? "Success" : "Error"] = sent
+            ? "تم إرسال الإيصال عبر الواتساب"
+            : "تعذّر إرسال الإيصال عبر الواتساب — تحقق من الإعدادات أو الرقم";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    private async Task<bool> TrySendWhatsAppAsync(Donation donation)
+    {
+        if (string.IsNullOrWhiteSpace(donation.DonorPhoneSnapshot))
+            return false;
+
+        var settings = await _db.SystemSettings.FirstOrDefaultAsync();
+        var orgName = settings?.OrganizationName ?? "كوشكات";
+
+        if (donation.Project is null)
+            donation.Project = await _db.Projects.FindAsync(donation.ProjectId);
+        if (donation.Location is null)
+            donation.Location = await _db.Locations.FindAsync(donation.LocationId);
+
+        var message = ReceiptMessageBuilder.Build(donation, orgName);
+        var result = await _whatsApp.SendTextAsync(donation.DonorPhoneSnapshot, message);
+
+        if (result.Success)
+        {
+            donation.ReceiptSentViaWhatsApp = true;
+            donation.WhatsAppSentAt = DateTime.UtcNow;
+            await _db.SaveChangesAsync();
+        }
+        return result.Success;
     }
 
     private async Task PopulateOptionsAsync(DonationCreateViewModel vm, ApplicationUser user)

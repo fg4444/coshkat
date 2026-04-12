@@ -3,6 +3,7 @@ using Coshkat.Infrastructure.Identity;
 using Coshkat.Infrastructure.Persistence;
 using Coshkat.Infrastructure.Persistence.Seed;
 using Coshkat.Web.Services;
+using Coshkat.Web.Services.WhatsApp;
 using Microsoft.AspNetCore.Identity;
 using Serilog;
 
@@ -36,6 +37,8 @@ builder.Services.AddAuthorization(options =>
 });
 
 builder.Services.AddScoped<IReceiptNumberGenerator, ReceiptNumberGenerator>();
+builder.Services.Configure<WhatsAppOptions>(builder.Configuration.GetSection(WhatsAppOptions.SectionName));
+builder.Services.AddHttpClient<IWhatsAppService, UltraMsgWhatsAppService>();
 
 builder.Services.AddControllersWithViews();
 
