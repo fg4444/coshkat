@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0d6efd"/>
+  <path fill="#fff" d="M256 432s-160-88-160-220c0-52 38-92 90-92 32 0 58 16 70 40 12-24 38-40 70-40 52 0 90 40 90 92 0 132-160 220-160 220z"/>
+  <text x="256" y="285" font-family="Tajawal, Arial" font-size="72" font-weight="700" text-anchor="middle" fill="#0d6efd">ك</text>
+</svg>
