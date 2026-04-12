@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cat \"C:/Users/alshbab/AppData/Local/Temp/claude/c--myProjects-coshkat/ee7ce81e-03ce-4607-b4bf-c700fe22bb08/tasks/bb6e9xqmk.output\")",
+      "Bash(ls src/)"
+    ]
+  }
+}
