@@ -2,6 +2,7 @@ using Coshkat.Infrastructure;
 using Coshkat.Infrastructure.Identity;
 using Coshkat.Infrastructure.Persistence;
 using Coshkat.Infrastructure.Persistence.Seed;
+using Coshkat.Web.Services;
 using Microsoft.AspNetCore.Identity;
 using Serilog;
 
@@ -33,6 +34,8 @@ builder.Services.AddAuthorization(options =>
         Coshkat.Domain.Enums.UserRoles.Supervisor));
     options.AddPolicy("AnyAuthenticated", p => p.RequireAuthenticatedUser());
 });
+
+builder.Services.AddScoped<IReceiptNumberGenerator, ReceiptNumberGenerator>();
 
 builder.Services.AddControllersWithViews();
 

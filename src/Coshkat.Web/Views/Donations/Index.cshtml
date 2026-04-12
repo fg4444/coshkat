@@ -1,0 +1,79 @@
+@model IEnumerable<Coshkat.Web.Models.Donations.DonationListItemViewModel>
+@using Coshkat.Domain.Enums
+@{ ViewData["Title"] = "تبرعات اليوم"; }
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3><i class="bi bi-receipt"></i> تبرعات اليوم</h3>
+    <a asp-action="Create" class="btn btn-success">
+        <i class="bi bi-plus-circle"></i> تسجيل تبرع جديد
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-striped table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>رقم الإيصال</th>
+                    <th>الوقت</th>
+                    <th>المشروع</th>
+                    <th>الموقع</th>
+                    <th>المتبرع</th>
+                    <th>الجوال</th>
+                    <th class="text-end">المبلغ</th>
+                    <th>الدفع</th>
+                    <th>الواتساب</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (!Model.Any())
+            {
+                <tr><td colspan="10" class="text-center text-muted py-4">لا توجد تبرعات اليوم</td></tr>
+            }
+            @foreach (var d in Model)
+            {
+                <tr>
+                    <td><code>@d.ReceiptNumber</code></td>
+                    <td>@d.Date.ToLocalTime().ToString("HH:mm")</td>
+                    <td>@d.ProjectName</td>
+                    <td>@d.LocationName</td>
+                    <td>@(d.DonorName ?? "—")</td>
+                    <td dir="ltr">@(d.DonorPhone ?? "—")</td>
+                    <td class="text-end fw-bold">@d.Amount.ToString("N2")</td>
+                    <td>
+                        @switch (d.PaymentType)
+                        {
+                            case PaymentType.Cash: <span class="badge bg-success">نقدي</span> break;
+                            case PaymentType.POS: <span class="badge bg-primary">POS</span> break;
+                            case PaymentType.BankTransfer: <span class="badge bg-info">تحويل</span> break;
+                            case PaymentType.InKind: <span class="badge bg-warning text-dark">عيني</span> break;
+                        }
+                    </td>
+                    <td>
+                        @if (d.ReceiptSentViaWhatsApp)
+                        { <span class="badge bg-success"><i class="bi bi-check2"></i> أُرسل</span> }
+                        else
+                        { <span class="badge bg-secondary">—</span> }
+                    </td>
+                    <td>
+                        <a asp-action="Details" asp-route-id="@d.Id" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                    </td>
+                </tr>
+            }
+            </tbody>
+            @if (Model.Any())
+            {
+                <tfoot class="table-light">
+                    <tr>
+                        <td colspan="6" class="text-end fw-bold">المجموع:</td>
+                        <td class="text-end fw-bold">@Model.Sum(x => x.Amount).ToString("N2")</td>
+                        <td colspan="3"></td>
+                    </tr>
+                </tfoot>
+            }
+        </table>
+    </div>
+</div>

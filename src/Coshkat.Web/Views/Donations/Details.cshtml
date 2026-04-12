@@ -1,0 +1,73 @@
+@model Coshkat.Domain.Entities.Donation
+@using Coshkat.Domain.Enums
+@{ ViewData["Title"] = "تفاصيل التبرع " + Model.ReceiptNumber; }
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3><i class="bi bi-receipt"></i> إيصال التبرع</h3>
+    <div>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-arrow-right"></i> رجوع
+        </a>
+        <a asp-action="Create" class="btn btn-success">
+            <i class="bi bi-plus-circle"></i> تبرع جديد
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="text-center mb-4">
+            <h4 class="text-primary">كوشكات — إيصال تبرع</h4>
+            <h2 class="fw-bold"><code>@Model.ReceiptNumber</code></h2>
+            <p class="text-muted">@Model.Date.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</p>
+        </div>
+
+        <dl class="row">
+            <dt class="col-sm-3">المشروع</dt>
+            <dd class="col-sm-9">@Model.Project?.Name</dd>
+
+            <dt class="col-sm-3">الموقع</dt>
+            <dd class="col-sm-9">@Model.Location?.Name</dd>
+
+            <dt class="col-sm-3">المتبرع</dt>
+            <dd class="col-sm-9">@(Model.Donor?.FullName ?? "—")</dd>
+
+            <dt class="col-sm-3">الجوال</dt>
+            <dd class="col-sm-9" dir="ltr">@(Model.DonorPhoneSnapshot ?? "—")</dd>
+
+            <dt class="col-sm-3">المبلغ</dt>
+            <dd class="col-sm-9"><strong class="fs-4 text-success">@Model.Amount.ToString("N2") @Model.Currency</strong></dd>
+
+            <dt class="col-sm-3">نوع الدفع</dt>
+            <dd class="col-sm-9">
+                @(Model.PaymentType switch {
+                    PaymentType.Cash => "نقدي",
+                    PaymentType.POS => "شبكة POS",
+                    PaymentType.BankTransfer => "تحويل بنكي",
+                    PaymentType.InKind => "عيني",
+                    _ => "—"
+                })
+            </dd>
+
+            @if (!string.IsNullOrEmpty(Model.InKindDescription))
+            {
+                <dt class="col-sm-3">وصف التبرع العيني</dt>
+                <dd class="col-sm-9">@Model.InKindDescription</dd>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.Notes))
+            {
+                <dt class="col-sm-3">ملاحظات</dt>
+                <dd class="col-sm-9">@Model.Notes</dd>
+            }
+
+            <dt class="col-sm-3">حالة الواتساب</dt>
+            <dd class="col-sm-9">
+                @if (Model.ReceiptSentViaWhatsApp)
+                { <span class="badge bg-success">أُرسل</span> }
+                else
+                { <span class="badge bg-secondary">لم يُرسل بعد (سيُفعّل في المرحلة 5)</span> }
+            </dd>
+        </dl>
+    </div>
+</div>

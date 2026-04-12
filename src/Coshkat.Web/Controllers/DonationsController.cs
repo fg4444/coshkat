@@ -1,0 +1,239 @@
+using Coshkat.Domain.Entities;
+using Coshkat.Domain.Enums;
+using Coshkat.Infrastructure.Identity;
+using Coshkat.Infrastructure.Persistence;
+using Coshkat.Web.Models.Donations;
+using Coshkat.Web.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+
+namespace Coshkat.Web.Controllers;
+
+[Authorize]
+public class DonationsController : Controller
+{
+    private readonly AppDbContext _db;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IReceiptNumberGenerator _receiptGenerator;
+
+    public DonationsController(
+        AppDbContext db,
+        UserManager<ApplicationUser> userManager,
+        IReceiptNumberGenerator receiptGenerator)
+    {
+        _db = db;
+        _userManager = userManager;
+        _receiptGenerator = receiptGenerator;
+    }
+
+    public async Task<IActionResult> Index()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null) return Challenge();
+
+        var today = DateTime.UtcNow.Date;
+        var tomorrow = today.AddDays(1);
+
+        var query = _db.Donations
+            .Include(d => d.Project)
+            .Include(d => d.Location)
+            .Include(d => d.Donor)
+            .Where(d => d.Date >= today && d.Date < tomorrow);
+
+        if (User.IsInRole(UserRoles.Employee))
+            query = query.Where(d => d.EmployeeId == user.Id);
+        else if (User.IsInRole(UserRoles.Supervisor) && user.LocationId.HasValue)
+            query = query.Where(d => d.LocationId == user.LocationId.Value);
+
+        var list = await query
+            .OrderByDescending(d => d.Date)
+            .Select(d => new DonationListItemViewModel
+            {
+                Id = d.Id,
+                ReceiptNumber = d.ReceiptNumber,
+                Date = d.Date,
+                ProjectName = d.Project!.Name,
+                LocationName = d.Location!.Name,
+                DonorName = d.Donor != null ? d.Donor.FullName : null,
+                DonorPhone = d.DonorPhoneSnapshot,
+                Amount = d.Amount,
+                PaymentType = d.PaymentType,
+                ReceiptSentViaWhatsApp = d.ReceiptSentViaWhatsApp
+            })
+            .ToListAsync();
+
+        return View(list);
+    }
+
+    public async Task<IActionResult> Create()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null) return Challenge();
+
+        var vm = new DonationCreateViewModel();
+        if (user.LocationId.HasValue && User.IsInRole(UserRoles.Employee))
+        {
+            vm.LocationId = user.LocationId;
+            vm.LockLocation = true;
+        }
+        await PopulateOptionsAsync(vm, user);
+        return View(vm);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Save(DonationCreateViewModel vm)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null) return Challenge();
+
+        if (User.IsInRole(UserRoles.Employee) && user.LocationId.HasValue)
+        {
+            vm.LocationId = user.LocationId;
+            vm.LockLocation = true;
+        }
+
+        if (vm.PaymentType == PaymentType.InKind && string.IsNullOrWhiteSpace(vm.InKindDescription))
+            ModelState.AddModelError(nameof(vm.InKindDescription), "وصف التبرع العيني مطلوب");
+
+        if (!ModelState.IsValid)
+        {
+            await PopulateOptionsAsync(vm, user);
+            return View("Create", vm);
+        }
+
+        var project = await _db.Projects
+            .Include(p => p.ProjectLocations)
+            .FirstOrDefaultAsync(p => p.Id == vm.ProjectId);
+
+        if (project is null || project.Status != ProjectStatus.Active)
+        {
+            ModelState.AddModelError(nameof(vm.ProjectId), "المشروع غير متاح أو مغلق");
+            await PopulateOptionsAsync(vm, user);
+            return View("Create", vm);
+        }
+
+        if (!project.IsAvailableInAllLocations &&
+            !project.ProjectLocations.Any(pl => pl.LocationId == vm.LocationId))
+        {
+            ModelState.AddModelError(nameof(vm.ProjectId), "المشروع غير متاح في هذا الموقع");
+            await PopulateOptionsAsync(vm, user);
+            return View("Create", vm);
+        }
+
+        int? donorId = null;
+        if (!string.IsNullOrWhiteSpace(vm.DonorPhone))
+        {
+            var existing = await _db.Donors.FirstOrDefaultAsync(d => d.PhoneNumber == vm.DonorPhone);
+            if (existing is null)
+            {
+                existing = new Donor { FullName = vm.DonorName, PhoneNumber = vm.DonorPhone };
+                _db.Donors.Add(existing);
+                await _db.SaveChangesAsync();
+            }
+            else if (!string.IsNullOrWhiteSpace(vm.DonorName) && string.IsNullOrWhiteSpace(existing.FullName))
+            {
+                existing.FullName = vm.DonorName;
+                await _db.SaveChangesAsync();
+            }
+            donorId = existing.Id;
+        }
+
+        var now = DateTime.UtcNow;
+        var receipt = await _receiptGenerator.NextAsync(vm.LocationId!.Value, now);
+
+        var donation = new Donation
+        {
+            ReceiptNumber = receipt,
+            Date = now,
+            DonorId = donorId,
+            DonorPhoneSnapshot = vm.DonorPhone,
+            ProjectId = vm.ProjectId!.Value,
+            LocationId = vm.LocationId.Value,
+            EmployeeId = user.Id,
+            Amount = vm.Amount,
+            Currency = "SAR",
+            PaymentType = vm.PaymentType,
+            InKindDescription = vm.InKindDescription,
+            Notes = vm.Notes
+        };
+        _db.Donations.Add(donation);
+        await _db.SaveChangesAsync();
+
+        if (project.AutoCloseOnTarget && project.TargetAmount.HasValue)
+        {
+            var total = await _db.Donations
+                .Where(d => d.ProjectId == project.Id && d.PaymentType != PaymentType.InKind)
+                .SumAsync(d => d.Amount);
+            if (total >= project.TargetAmount.Value)
+            {
+                project.Status = ProjectStatus.Closed;
+                await _db.SaveChangesAsync();
+                TempData["Success"] = $"تم تسجيل التبرع رقم {receipt} — وتم إقفال المشروع تلقائياً لبلوغ الهدف";
+                return RedirectToAction(nameof(Details), new { id = donation.Id });
+            }
+        }
+
+        TempData["Success"] = $"تم تسجيل التبرع رقم {receipt}";
+        return RedirectToAction(nameof(Details), new { id = donation.Id });
+    }
+
+    public async Task<IActionResult> Details(int id)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null) return Challenge();
+
+        var d = await _db.Donations
+            .Include(x => x.Project)
+            .Include(x => x.Location)
+            .Include(x => x.Donor)
+            .FirstOrDefaultAsync(x => x.Id == id);
+        if (d is null) return NotFound();
+
+        if (User.IsInRole(UserRoles.Employee) && d.EmployeeId != user.Id)
+            return Forbid();
+
+        return View(d);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ProjectsForLocation(int locationId)
+    {
+        var projects = await _db.Projects
+            .Include(p => p.ProjectLocations)
+            .Where(p => p.Status == ProjectStatus.Active &&
+                        (p.IsAvailableInAllLocations ||
+                         p.ProjectLocations.Any(pl => pl.LocationId == locationId)))
+            .OrderBy(p => p.Name)
+            .Select(p => new { id = p.Id, name = p.Name })
+            .ToListAsync();
+        return Json(projects);
+    }
+
+    private async Task PopulateOptionsAsync(DonationCreateViewModel vm, ApplicationUser user)
+    {
+        var locationsQuery = _db.Locations.Where(l => l.IsActive);
+        if (User.IsInRole(UserRoles.Employee) && user.LocationId.HasValue)
+            locationsQuery = locationsQuery.Where(l => l.Id == user.LocationId.Value);
+
+        vm.LocationOptions = await locationsQuery
+            .OrderBy(l => l.Name)
+            .Select(l => new SelectListItem { Value = l.Id.ToString(), Text = l.Name })
+            .ToListAsync();
+
+        if (vm.LocationId.HasValue)
+        {
+            vm.ProjectOptions = await _db.Projects
+                .Include(p => p.ProjectLocations)
+                .Where(p => p.Status == ProjectStatus.Active &&
+                            (p.IsAvailableInAllLocations ||
+                             p.ProjectLocations.Any(pl => pl.LocationId == vm.LocationId.Value)))
+                .OrderBy(p => p.Name)
+                .Select(p => new SelectListItem { Value = p.Id.ToString(), Text = p.Name })
+                .ToListAsync();
+        }
+    }
+}
