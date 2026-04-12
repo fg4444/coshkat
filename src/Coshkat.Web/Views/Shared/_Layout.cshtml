@@ -1,7 +1,14 @@
 @using Microsoft.AspNetCore.Identity
 @using Coshkat.Infrastructure.Identity
+@using Coshkat.Infrastructure.Persistence
+@using Microsoft.EntityFrameworkCore
 @inject SignInManager<ApplicationUser> SignInManager
 @inject UserManager<ApplicationUser> UserManager
+@inject AppDbContext Db
+@{
+    var dailyClosingEnabled = SignInManager.IsSignedIn(User) &&
+        (await Db.SystemSettings.AsNoTracking().FirstOrDefaultAsync())?.EnableDailyClosing == true;
+}
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -50,6 +57,14 @@
                                 <i class="bi bi-receipt"></i> تبرعات اليوم
                             </a>
                         </li>
+                        @if (dailyClosingEnabled)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="DailyClosings" asp-action="Index">
+                                    <i class="bi bi-calendar-check"></i> الإقفالات
+                                </a>
+                            </li>
+                        }
                         @if (User.IsInRole(Coshkat.Domain.Enums.UserRoles.Admin))
                         {
                             <li class="nav-item">

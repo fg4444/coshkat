@@ -1,0 +1,71 @@
+@model Coshkat.Web.Models.DailyClosings.DailyClosingTodayViewModel
+@{ ViewData["Title"] = "إقفال اليوم"; }
+
+<h3><i class="bi bi-box-arrow-up"></i> إقفال اليوم — @Model.LocationName</h3>
+<p class="text-muted">@DateTime.UtcNow.Date.ToString("yyyy-MM-dd")</p>
+
+<div class="row g-3">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="text-muted small">نقدي</div>
+                <div class="fs-4 fw-bold text-success">@Model.TotalCash.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="text-muted small">شبكة POS</div>
+                <div class="fs-4 fw-bold text-primary">@Model.TotalPOS.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="text-muted small">تحويل بنكي</div>
+                <div class="fs-4 fw-bold text-info">@Model.TotalBankTransfer.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="text-muted small">تبرعات عينية</div>
+                <div class="fs-4 fw-bold text-warning">@Model.TotalInKindCount</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-body text-center">
+        <div class="text-muted">عدد التبرعات غير المُقفلة</div>
+        <div class="display-6">@Model.DonationCount</div>
+        <hr />
+        <div class="text-muted">إجمالي النقدي + POS + التحويلات</div>
+        <div class="display-4 text-success fw-bold">@Model.GrandTotal.ToString("N2") ريال</div>
+    </div>
+</div>
+
+<div class="mt-4 text-center">
+    @if (Model.CanSubmit)
+    {
+        <form asp-action="Submit" method="post" onsubmit="return confirm('تأكيد تسليم إقفال اليوم؟');">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-success btn-lg">
+                <i class="bi bi-check2-circle"></i> تسليم إقفال اليوم
+            </button>
+        </form>
+    }
+    else
+    {
+        <div class="alert alert-warning">
+            <i class="bi bi-exclamation-circle"></i> @Model.BlockedReason
+        </div>
+    }
+    <a asp-action="Index" class="btn btn-secondary mt-2">
+        <i class="bi bi-arrow-right"></i> رجوع للقائمة
+    </a>
+</div>
