@@ -6,9 +6,9 @@ public class CategoryViewModel
 {
     public int Id { get; set; }
 
-    [Required(ErrorMessage = "اسم التصنيف مطلوب")]
+    [Required(ErrorMessage = "اسم الموسم مطلوب")]
     [StringLength(150)]
-    [Display(Name = "اسم التصنيف")]
+    [Display(Name = "اسم الموسم")]
     public string Name { get; set; } = string.Empty;
 
     [StringLength(100)]

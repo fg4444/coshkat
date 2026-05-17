@@ -8,17 +8,19 @@
 @{
     var dailyClosingEnabled = SignInManager.IsSignedIn(User) &&
         (await Db.SystemSettings.AsNoTracking().FirstOrDefaultAsync())?.EnableDailyClosing == true;
+    var isAdmin = User.IsInRole(Coshkat.Domain.Enums.UserRoles.Admin);
+    var isSupervisor = User.IsInRole(Coshkat.Domain.Enums.UserRoles.Supervisor);
 }
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0d6efd" />
+    <meta name="theme-color" content="#1F5226" />
     <title>@ViewData["Title"] - كوشكات لإدارة التبرعات</title>
     <link rel="manifest" href="~/manifest.webmanifest" />
-    <link rel="icon" type="image/svg+xml" href="~/icons/icon.svg" />
-    <link rel="apple-touch-icon" href="~/icons/icon.svg" />
+    <link rel="icon" type="image/png" href="~/images/logo.png" />
+    <link rel="apple-touch-icon" href="~/images/logo.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="كوشكات" />
@@ -26,146 +28,332 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <style>
-        body { font-family: 'Tajawal', 'Segoe UI', Tahoma, sans-serif; background: #f6f8fb; }
-        .navbar-brand { font-weight: 700; }
-        .card { border: none; box-shadow: 0 2px 8px rgba(0,0,0,.04); }
-        .btn-primary { background: #0d6efd; }
-        main { min-height: calc(100vh - 180px); }
+        :root {
+            --green: #3A7040;
+            --green-dark: #1F5226;
+            --green-light: #D6EDD9;
+            --green-cream: #EBF5EC;
+            --gold: #4A9A52;
+            --brown: #2D7A35;
+            --sidebar-w: 260px;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: 'Tajawal', 'Segoe UI', Tahoma, sans-serif; background: var(--green-cream); color: #0d1f0f; margin: 0; }
+
+        /* ===== SIDEBAR (Desktop) ===== */
+        .sidebar {
+            position: fixed; top: 0; right: 0; bottom: 0;
+            width: var(--sidebar-w); z-index: 1030;
+            background: linear-gradient(180deg, var(--green-dark) 0%, var(--green) 100%);
+            color: #fff; overflow-y: auto;
+            box-shadow: -4px 0 16px rgba(0,0,0,.15);
+            transition: transform .3s ease;
+        }
+        .sidebar-header {
+            padding: 22px 20px 18px; text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,.12);
+        }
+        .sidebar-logo {
+            width: 84px; height: 84px; margin: 0 auto 10px;
+            border-radius: 16px; background: rgba(255,255,255,.1);
+            padding: 8px; display: flex; align-items: center; justify-content: center;
+        }
+        .sidebar-logo img { width: 100%; height: 100%; object-fit: contain; }
+        .sidebar-title { font-family: 'Amiri', serif; font-size: 1.2rem; font-weight: 700; margin: 0; }
+        .sidebar-subtitle { font-size: .8rem; opacity: .7; margin-top: 2px; }
+        .sidebar-section { padding: 14px 14px 4px; }
+        .sidebar-section-title {
+            font-size: .72rem; font-weight: 700; opacity: .55;
+            letter-spacing: 1px; padding: 0 12px 6px; text-transform: uppercase;
+        }
+        .sidebar-link {
+            display: flex; align-items: center; gap: 12px;
+            padding: 11px 16px; margin: 2px 8px;
+            color: rgba(255,255,255,.85); text-decoration: none;
+            border-radius: 10px; font-weight: 600; font-size: .95rem;
+            transition: all .18s;
+        }
+        .sidebar-link i { font-size: 1.1rem; width: 22px; text-align: center; }
+        .sidebar-link:hover { background: rgba(255,255,255,.12); color: #fff; }
+        .sidebar-link.active { background: rgba(255,255,255,.22); color: #fff; box-shadow: inset 3px 0 0 #fff; }
+        .sidebar-user {
+            margin: 14px; padding: 14px;
+            background: rgba(255,255,255,.08); border-radius: 12px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .sidebar-user .user-avatar {
+            width: 38px; height: 38px; border-radius: 50%;
+            background: var(--gold); display: flex; align-items: center; justify-content: center;
+            color: #fff; font-weight: 700; flex-shrink: 0;
+        }
+        .sidebar-user .user-name { font-size: .85rem; font-weight: 700; line-height: 1.2; word-break: break-word; min-width: 0; flex: 1; }
+        .sidebar-user .user-role { font-size: .72rem; opacity: .7; }
+        .sidebar-logout {
+            width: calc(100% - 28px); margin: 0 14px 14px; padding: 10px;
+            background: rgba(0,0,0,.18); border: 1px solid rgba(255,255,255,.18);
+            color: #fff; border-radius: 10px; font-weight: 700; cursor: pointer;
+            transition: all .2s;
+        }
+        .sidebar-logout:hover { background: rgba(0,0,0,.35); }
+
+        /* ===== MAIN CONTENT WRAPPER ===== */
+        .main-wrap { margin-right: var(--sidebar-w); min-height: 100vh; }
+
+        /* ===== MOBILE TOP BAR ===== */
+        .mobile-topbar { display: none; }
+
+        /* ===== BOTTOM NAV (Mobile) ===== */
+        .bottom-nav { display: none; }
+
+        /* ===== RESPONSIVE ===== */
+        @@media (max-width: 991.98px) {
+            .sidebar { transform: translateX(100%); width: 280px; }
+            .sidebar.open { transform: translateX(0); }
+            .main-wrap { margin-right: 0; padding-bottom: 78px; }
+
+            .mobile-topbar {
+                display: flex; align-items: center; gap: 12px;
+                background: linear-gradient(135deg, var(--green-dark), var(--green));
+                color: #fff; padding: 12px 16px; position: sticky; top: 0; z-index: 1020;
+                box-shadow: 0 2px 12px rgba(0,0,0,.12);
+            }
+            .mobile-topbar .menu-btn {
+                background: rgba(255,255,255,.18); border: none; color: #fff;
+                width: 42px; height: 42px; border-radius: 10px; font-size: 1.3rem;
+            }
+            .mobile-topbar img { width: 34px; height: 34px; border-radius: 8px; background: rgba(255,255,255,.12); padding: 4px; }
+            .mobile-topbar .brand { font-family: 'Amiri', serif; font-weight: 700; font-size: 1.15rem; }
+
+            .bottom-nav {
+                display: flex; position: fixed; bottom: 0; left: 0; right: 0;
+                background: #fff; border-top: 1px solid var(--green-light);
+                box-shadow: 0 -4px 16px rgba(0,0,0,.06); z-index: 1020;
+                padding: 6px 4px; padding-bottom: calc(6px + env(safe-area-inset-bottom));
+            }
+            .bottom-nav a {
+                flex: 1; text-align: center; text-decoration: none;
+                color: #6b7d70; padding: 6px 4px; border-radius: 10px;
+                display: flex; flex-direction: column; align-items: center; gap: 2px;
+                transition: all .18s;
+            }
+            .bottom-nav a i { font-size: 1.35rem; }
+            .bottom-nav a span { font-size: .7rem; font-weight: 700; }
+            .bottom-nav a.active { color: var(--green-dark); }
+            .bottom-nav a.active i { transform: translateY(-2px); }
+            .bottom-nav .center-btn {
+                background: linear-gradient(135deg, var(--green-dark), var(--green));
+                color: #fff; width: 56px; height: 56px; border-radius: 50%;
+                margin-top: -22px; flex: 0 0 auto;
+                display: flex; align-items: center; justify-content: center;
+                box-shadow: 0 6px 16px rgba(45,90,61,.35);
+            }
+            .bottom-nav .center-btn i { font-size: 1.5rem; }
+            .bottom-nav .center-btn span { display: none; }
+
+            .sidebar-overlay {
+                display: none; position: fixed; inset: 0;
+                background: rgba(0,0,0,.45); z-index: 1029;
+            }
+            .sidebar-overlay.show { display: block; }
+        }
+
+        /* ===== COMPONENT STYLES ===== */
+        .card { border: none; border-radius: 18px; box-shadow: 0 8px 32px rgba(31,82,38,.08); }
+        .card-title, h1, h2, h3, h4, h5 { color: var(--green-dark); font-family: 'Amiri', 'Tajawal', serif; font-weight: 700; }
+        .btn-primary { background: linear-gradient(135deg, var(--green-dark), var(--green)); border: none; font-weight: 700; box-shadow: 0 4px 12px rgba(45,90,61,.2); }
+        .btn-primary:hover, .btn-primary:focus { background: linear-gradient(135deg, var(--green), #4a8a55); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(45,90,61,.3); }
+        .btn-success { background: linear-gradient(135deg, var(--green-dark), var(--green)); border: none; font-weight: 700; box-shadow: 0 4px 12px rgba(45,90,61,.2); }
+        .btn-success:hover { background: linear-gradient(135deg, var(--green), #4a8a55); }
+        .btn-outline-primary { color: var(--green-dark); border-color: var(--green); font-weight: 700; }
+        .btn-outline-primary:hover { background: var(--green); border-color: var(--green); color: #fff; }
+        .form-control, .form-select { border: 2px solid #d4e6d9; border-radius: 10px; padding: 10px 14px; transition: border-color .2s, box-shadow .2s; }
+        .form-control:focus, .form-select:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(74,124,89,.13); }
+        .form-label { font-weight: 700; color: var(--green-dark); }
+        .table thead th { background: var(--green-light); color: var(--green-dark); font-weight: 700; border: none; }
+        .table tbody tr:hover { background: #f8fdf9; }
+        .badge.bg-primary { background: var(--green) !important; }
+        .badge.bg-success { background: var(--green-dark) !important; }
+        .alert-success { background: var(--green-light); color: var(--green-dark); border: 1px solid #b6d9c1; border-radius: 12px; }
+        .alert-danger { background: #fff0f0; color: #c0392b; border: 1.5px solid #ffcccc; border-radius: 12px; }
+        .text-primary { color: var(--green-dark) !important; }
+        .bg-primary { background: var(--green-dark) !important; }
+        a { color: var(--green-dark); }
+        a:hover { color: var(--green); }
+        footer { background: #fff; color: var(--green-dark); border-top: 2px solid var(--green-light); }
     </style>
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+    @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
 @if (SignInManager.IsSignedIn(User))
 {
-    <header>
-        <nav class="navbar navbar-expand-md navbar-dark bg-primary mb-4 shadow-sm">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-controller="Home" asp-action="Index">
-                    <i class="bi bi-heart-fill"></i> كوشكات
+    var userName = User.Identity?.Name ?? "";
+    var userInitial = string.IsNullOrEmpty(userName) ? "؟" : userName.Substring(0, 1).ToUpper();
+    var userRoleLabel = isAdmin ? "مدير" : isSupervisor ? "مشرف" : "موظف";
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo"><img src="~/images/logo.png" alt="كوشكات" /></div>
+            <div class="sidebar-title">كوشكات</div>
+            <div class="sidebar-subtitle">إدارة التبرعات</div>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-section-title">الرئيسية</div>
+            <a class="sidebar-link" asp-area="" asp-controller="Home" asp-action="Index">
+                <i class="bi bi-house-door"></i> لوحة التحكم
+            </a>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-section-title">التبرعات</div>
+            <a class="sidebar-link" asp-area="" asp-controller="Donations" asp-action="Create">
+                <i class="bi bi-cash-coin"></i> تسجيل تبرع
+            </a>
+            <a class="sidebar-link" asp-area="" asp-controller="Donations" asp-action="Index">
+                <i class="bi bi-receipt"></i> تبرعات اليوم
+            </a>
+            @if (dailyClosingEnabled)
+            {
+                <a class="sidebar-link" asp-area="" asp-controller="DailyClosings" asp-action="Index">
+                    <i class="bi bi-calendar-check"></i> الإقفالات اليومية
                 </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="collapse navbar-collapse" id="navbarMain">
-                    <ul class="navbar-nav me-auto">
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">
-                                <i class="bi bi-house-door"></i> الرئيسية
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Donations" asp-action="Create">
-                                <i class="bi bi-cash-coin"></i> تسجيل تبرع
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Donations" asp-action="Index">
-                                <i class="bi bi-receipt"></i> تبرعات اليوم
-                            </a>
-                        </li>
-                        @if (User.IsInRole(Coshkat.Domain.Enums.UserRoles.Admin) || User.IsInRole(Coshkat.Domain.Enums.UserRoles.Supervisor))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link" asp-area="" asp-controller="Reports" asp-action="Index">
-                                    <i class="bi bi-graph-up"></i> التقارير
-                                </a>
-                            </li>
-                        }
-                        @if (dailyClosingEnabled)
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link" asp-area="" asp-controller="DailyClosings" asp-action="Index">
-                                    <i class="bi bi-calendar-check"></i> الإقفالات
-                                </a>
-                            </li>
-                        }
-                        @if (User.IsInRole(Coshkat.Domain.Enums.UserRoles.Admin))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link" asp-area="Admin" asp-controller="Locations" asp-action="Index">
-                                    <i class="bi bi-geo-alt"></i> المواقع
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-area="Admin" asp-controller="Categories" asp-action="Index">
-                                    <i class="bi bi-tags"></i> التصنيفات
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-area="Admin" asp-controller="Projects" asp-action="Index">
-                                    <i class="bi bi-folder"></i> المشاريع
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-area="Admin" asp-controller="Donors" asp-action="Index">
-                                    <i class="bi bi-people"></i> المتبرعون
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-area="Admin" asp-controller="Users" asp-action="Index">
-                                    <i class="bi bi-person-badge"></i> المستخدمون
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-area="Admin" asp-controller="AuditLogs" asp-action="Index">
-                                    <i class="bi bi-shield-check"></i> التدقيق
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-area="Admin" asp-controller="Settings" asp-action="Index">
-                                    <i class="bi bi-gear"></i> الإعدادات
-                                </a>
-                            </li>
-                        }
-                    </ul>
-                    <ul class="navbar-nav">
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" data-bs-toggle="dropdown">
-                                <i class="bi bi-person-circle"></i> @User.Identity?.Name
-                            </a>
-                            <ul class="dropdown-menu dropdown-menu-end">
-                                <li>
-                                    <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
-                                        <button type="submit" class="dropdown-item">
-                                            <i class="bi bi-box-arrow-right"></i> تسجيل الخروج
-                                        </button>
-                                    </form>
-                                </li>
-                            </ul>
-                        </li>
-                    </ul>
+            }
+            @if (isAdmin || isSupervisor)
+            {
+                <a class="sidebar-link" asp-area="" asp-controller="Reports" asp-action="Index">
+                    <i class="bi bi-graph-up"></i> التقارير
+                </a>
+            }
+        </div>
+
+        @if (isAdmin)
+        {
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">الإدارة</div>
+                <a class="sidebar-link" asp-area="Admin" asp-controller="Locations" asp-action="Index">
+                    <i class="bi bi-geo-alt"></i> المواقع
+                </a>
+                <a class="sidebar-link" asp-area="Admin" asp-controller="Categories" asp-action="Index">
+                    <i class="bi bi-tags"></i> المواسم
+                </a>
+                <a class="sidebar-link" asp-area="Admin" asp-controller="Projects" asp-action="Index">
+                    <i class="bi bi-folder"></i> المشاريع
+                </a>
+                <a class="sidebar-link" asp-area="Admin" asp-controller="Donors" asp-action="Index">
+                    <i class="bi bi-people"></i> المتبرعون
+                </a>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">النظام</div>
+                <a class="sidebar-link" asp-area="Admin" asp-controller="Users" asp-action="Index">
+                    <i class="bi bi-person-badge"></i> المستخدمون
+                </a>
+                <a class="sidebar-link" asp-area="Admin" asp-controller="AuditLogs" asp-action="Index">
+                    <i class="bi bi-shield-check"></i> سجل التدقيق
+                </a>
+                <a class="sidebar-link" asp-area="Admin" asp-controller="Settings" asp-action="Index">
+                    <i class="bi bi-gear"></i> الإعدادات
+                </a>
+            </div>
+        }
+
+        <div class="sidebar-user">
+            <div class="user-avatar">@userInitial</div>
+            <div style="min-width:0; flex:1;">
+                <div class="user-name">@userName</div>
+                <div class="user-role">@userRoleLabel</div>
+            </div>
+        </div>
+        <a class="sidebar-link" asp-controller="Account" asp-action="ChangePassword">
+            <i class="bi bi-shield-lock"></i> تغيير كلمة المرور
+        </a>
+        <form asp-controller="Account" asp-action="Logout" method="post">
+            <button type="submit" class="sidebar-logout">
+                <i class="bi bi-box-arrow-right"></i> تسجيل الخروج
+            </button>
+        </form>
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <div class="main-wrap">
+        <div class="mobile-topbar">
+            <button class="menu-btn" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+            <img src="~/images/logo.png" alt="كوشكات" />
+            <span class="brand">كوشكات</span>
+        </div>
+
+        <main role="main" class="container-fluid p-3 p-md-4">
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show">
+                    <i class="bi bi-check-circle"></i> @TempData["Success"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
-            </div>
-        </nav>
-    </header>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show">
+                    <i class="bi bi-exclamation-circle"></i> @TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            @RenderBody()
+        </main>
+    </div>
+
+    <nav class="bottom-nav">
+        <a asp-area="" asp-controller="Home" asp-action="Index">
+            <i class="bi bi-house-door"></i><span>الرئيسية</span>
+        </a>
+        <a asp-area="" asp-controller="Donations" asp-action="Index">
+            <i class="bi bi-receipt"></i><span>التبرعات</span>
+        </a>
+        <a class="center-btn" asp-area="" asp-controller="Donations" asp-action="Create">
+            <i class="bi bi-plus-lg"></i><span>تسجيل</span>
+        </a>
+        @if (isAdmin || isSupervisor)
+        {
+            <a asp-area="" asp-controller="Reports" asp-action="Index">
+                <i class="bi bi-graph-up"></i><span>التقارير</span>
+            </a>
+        }
+        else
+        {
+            <a asp-area="" asp-controller="Home" asp-action="Index">
+                <i class="bi bi-bar-chart"></i><span>إحصائيات</span>
+            </a>
+        }
+        <a href="javascript:void(0)" onclick="toggleSidebar()">
+            <i class="bi bi-list"></i><span>المزيد</span>
+        </a>
+    </nav>
 }
-
-<div class="container">
-    <main role="main" class="pb-3">
-        @if (TempData["Success"] != null)
-        {
-            <div class="alert alert-success alert-dismissible fade show">
-                <i class="bi bi-check-circle"></i> @TempData["Success"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-        }
-        @if (TempData["Error"] != null)
-        {
-            <div class="alert alert-danger alert-dismissible fade show">
-                <i class="bi bi-exclamation-circle"></i> @TempData["Error"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-        }
-        @RenderBody()
-    </main>
-</div>
-
-<footer class="text-center text-muted py-3 mt-4 border-top bg-white">
-    &copy; @DateTime.Now.Year - كوشكات لإدارة التبرعات
-</footer>
+else
+{
+    <div class="main-wrap" style="margin-right:0;">
+        <main role="main">
+            @RenderBody()
+        </main>
+    </div>
+}
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
+    function toggleSidebar() {
+        document.getElementById('sidebar')?.classList.toggle('open');
+        document.getElementById('sidebarOverlay')?.classList.toggle('show');
+    }
+    (function highlightActive() {
+        const path = location.pathname.toLowerCase();
+        document.querySelectorAll('.sidebar-link, .bottom-nav a').forEach(a => {
+            const href = (a.getAttribute('href') || '').toLowerCase();
+            if (href && href !== '/' && path.startsWith(href)) a.classList.add('active');
+            if (href === '/' && path === '/') a.classList.add('active');
+        });
+    })();
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
             navigator.serviceWorker.register('/sw.js').catch(err => console.warn('SW registration failed', err));

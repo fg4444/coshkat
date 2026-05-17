@@ -19,7 +19,7 @@ public class ReportFilterViewModel
     [Display(Name = "المشروع")]
     public int? ProjectId { get; set; }
 
-    [Display(Name = "التصنيف")]
+    [Display(Name = "الموسم")]
     public int? CategoryId { get; set; }
 
     [Display(Name = "الموظف")]

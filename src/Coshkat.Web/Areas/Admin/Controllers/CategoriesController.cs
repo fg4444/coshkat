@@ -35,7 +35,7 @@ public class CategoriesController : AdminBaseController
         if (vm.Id == 0)
         {
             _db.ProjectCategories.Add(new ProjectCategory { Name = vm.Name, Icon = vm.Icon });
-            TempData["Success"] = "تم إضافة التصنيف";
+            TempData["Success"] = "تم إضافة الموسم";
         }
         else
         {
@@ -43,7 +43,7 @@ public class CategoriesController : AdminBaseController
             if (c is null) return NotFound();
             c.Name = vm.Name;
             c.Icon = vm.Icon;
-            TempData["Success"] = "تم تحديث التصنيف";
+            TempData["Success"] = "تم تحديث الموسم";
         }
         await _db.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
@@ -57,12 +57,12 @@ public class CategoriesController : AdminBaseController
         if (c is null) return NotFound();
         if (c.Projects.Any())
         {
-            TempData["Error"] = "لا يمكن حذف تصنيف يحوي مشاريع";
+            TempData["Error"] = "لا يمكن حذف موسم يحوي مشاريع";
             return RedirectToAction(nameof(Index));
         }
         c.IsDeleted = true;
         await _db.SaveChangesAsync();
-        TempData["Success"] = "تم حذف التصنيف";
+        TempData["Success"] = "تم حذف الموسم";
         return RedirectToAction(nameof(Index));
     }
 }

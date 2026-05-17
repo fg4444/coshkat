@@ -164,7 +164,7 @@ public class DonationsController : Controller
             EmployeeId = user.Id,
             Amount = vm.Amount,
             Currency = "SAR",
-            PaymentType = vm.PaymentType,
+            PaymentType = vm.PaymentType!.Value,
             InKindDescription = vm.InKindDescription,
             Notes = vm.Notes
         };

@@ -21,7 +21,7 @@ public class DonationCreateViewModel
 
     [Required(ErrorMessage = "نوع الدفع مطلوب")]
     [Display(Name = "نوع الدفع")]
-    public PaymentType PaymentType { get; set; } = PaymentType.Cash;
+    public PaymentType? PaymentType { get; set; }
 
     [Display(Name = "وصف التبرع العيني")]
     [StringLength(500)]

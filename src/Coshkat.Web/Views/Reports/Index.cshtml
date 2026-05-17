@@ -27,7 +27,7 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label">التصنيف</label>
+                <label class="form-label">الموسم</label>
                 <select name="CategoryId" asp-items="Model.Filter.Categories" class="form-select">
                     <option value="">— الكل —</option>
                 </select>
@@ -43,7 +43,7 @@
                 <select name="GroupBy" class="form-select">
                     <option value="Project" selected="@(Model.Filter.GroupBy == "Project")">المشروع</option>
                     <option value="Location" selected="@(Model.Filter.GroupBy == "Location")">الموقع</option>
-                    <option value="Category" selected="@(Model.Filter.GroupBy == "Category")">التصنيف</option>
+                    <option value="Category" selected="@(Model.Filter.GroupBy == "Category")">الموسم</option>
                     <option value="Employee" selected="@(Model.Filter.GroupBy == "Employee")">الموظف</option>
                     <option value="PaymentType" selected="@(Model.Filter.GroupBy == "PaymentType")">نوع الدفع</option>
                     <option value="Day" selected="@(Model.Filter.GroupBy == "Day")">اليوم</option>

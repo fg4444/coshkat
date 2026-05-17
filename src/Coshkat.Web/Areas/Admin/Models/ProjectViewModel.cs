@@ -17,8 +17,8 @@ public class ProjectViewModel
     [Display(Name = "الوصف")]
     public string? Description { get; set; }
 
-    [Required(ErrorMessage = "التصنيف مطلوب")]
-    [Display(Name = "التصنيف")]
+    [Required(ErrorMessage = "الموسم مطلوب")]
+    [Display(Name = "الموسم")]
     public int CategoryId { get; set; }
 
     [Required(ErrorMessage = "تاريخ البدء مطلوب")]

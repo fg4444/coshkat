@@ -82,7 +82,8 @@ using (var scope = app.Services.CreateScope())
     var db = sp.GetRequiredService<AppDbContext>();
     var userMgr = sp.GetRequiredService<UserManager<ApplicationUser>>();
     var roleMgr = sp.GetRequiredService<RoleManager<ApplicationRole>>();
-    await DbSeeder.SeedAsync(db, userMgr, roleMgr);
+    var cfg = sp.GetRequiredService<IConfiguration>();
+    await DbSeeder.SeedAsync(db, userMgr, roleMgr, cfg);
 }
 
 app.Run();

@@ -1,94 +1,108 @@
 @model Coshkat.Web.Models.Donations.DonationCreateViewModel
 @{ ViewData["Title"] = "تسجيل تبرع جديد"; }
 
-<h3><i class="bi bi-cash-coin"></i> تسجيل تبرع جديد</h3>
-
-<div class="card mt-3">
-    <div class="card-body">
-        <form asp-action="Save" method="post" id="donationForm">
-            @Html.AntiForgeryToken()
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
-
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label asp-for="LocationId" class="form-label"></label>
-                    @if (Model.LockLocation)
-                    {
-                        <select asp-items="Model.LocationOptions" class="form-select" id="locationSelect" disabled>
-                            <option value="">— اختر الموقع —</option>
-                        </select>
-                        <input type="hidden" asp-for="LocationId" />
-                    }
-                    else
-                    {
-                        <select asp-for="LocationId" asp-items="Model.LocationOptions" class="form-select" id="locationSelect">
-                            <option value="">— اختر الموقع —</option>
-                        </select>
-                    }
-                    <span asp-validation-for="LocationId" class="text-danger small"></span>
-                </div>
-
-                <div class="col-md-6">
-                    <label asp-for="ProjectId" class="form-label"></label>
-                    <select asp-for="ProjectId" asp-items="Model.ProjectOptions"
-                            class="form-select" id="projectSelect">
-                        <option value="">— اختر المشروع —</option>
-                    </select>
-                    <span asp-validation-for="ProjectId" class="text-danger small"></span>
-                </div>
-
-                <div class="col-md-6">
-                    <label asp-for="Amount" class="form-label"></label>
-                    <div class="input-group">
-                        <input asp-for="Amount" class="form-control form-control-lg" dir="ltr" autofocus />
-                        <span class="input-group-text">ريال</span>
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card mt-3">
+            <div class="card-body p-4 p-md-5">
+                <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom border-2" style="border-color: var(--green-light) !important;">
+                    <div class="rounded-3 d-flex align-items-center justify-content-center"
+                         style="width:52px;height:52px;background:linear-gradient(135deg,var(--green-dark),var(--green));color:#fff;font-size:1.6rem;">
+                        <i class="bi bi-cash-coin"></i>
                     </div>
-                    <span asp-validation-for="Amount" class="text-danger small"></span>
+                    <div>
+                        <h3 class="mb-0">تسجيل تبرع جديد</h3>
+                        <small class="text-muted">يرجى تعبئة بيانات التبرع بدقة</small>
+                    </div>
                 </div>
 
-                <div class="col-md-6">
-                    <label asp-for="PaymentType" class="form-label"></label>
-                    <select asp-for="PaymentType" class="form-select" id="paymentType">
-                        <option value="1">نقدي</option>
-                        <option value="2">شبكة POS</option>
-                        <option value="3">تحويل بنكي</option>
-                        <option value="4">عيني</option>
-                    </select>
-                </div>
+                <form asp-action="Save" method="post" id="donationForm">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
 
-                <div class="col-12" id="inKindRow" style="display:none">
-                    <label asp-for="InKindDescription" class="form-label"></label>
-                    <input asp-for="InKindDescription" class="form-control" />
-                    <span asp-validation-for="InKindDescription" class="text-danger small"></span>
-                </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="LocationId" class="form-label"></label>
+                            @if (Model.LockLocation)
+                            {
+                                <select asp-items="Model.LocationOptions" class="form-select" id="locationSelect" disabled>
+                                    <option value="">— اختر الموقع —</option>
+                                </select>
+                                <input type="hidden" asp-for="LocationId" />
+                            }
+                            else
+                            {
+                                <select asp-for="LocationId" asp-items="Model.LocationOptions" class="form-select" id="locationSelect">
+                                    <option value="">— اختر الموقع —</option>
+                                </select>
+                            }
+                            <span asp-validation-for="LocationId" class="text-danger small"></span>
+                        </div>
 
-                <div class="col-md-6">
-                    <label asp-for="DonorName" class="form-label"></label>
-                    <input asp-for="DonorName" class="form-control" />
-                </div>
+                        <div class="col-md-6">
+                            <label asp-for="ProjectId" class="form-label"></label>
+                            <select asp-for="ProjectId" asp-items="Model.ProjectOptions"
+                                    class="form-select" id="projectSelect">
+                                <option value="">— اختر المشروع —</option>
+                            </select>
+                            <span asp-validation-for="ProjectId" class="text-danger small"></span>
+                        </div>
 
-                <div class="col-md-6">
-                    <label asp-for="DonorPhone" class="form-label"></label>
-                    <input asp-for="DonorPhone" class="form-control" dir="ltr" placeholder="05xxxxxxxx" />
-                    <small class="text-muted">الإيصال سيُرسل واتساب لهذا الرقم</small>
-                    <span asp-validation-for="DonorPhone" class="text-danger small"></span>
-                </div>
+                        <div class="col-md-6">
+                            <label asp-for="Amount" class="form-label"></label>
+                            <div class="input-group">
+                                <input asp-for="Amount" class="form-control form-control-lg" dir="ltr" autofocus />
+                                <span class="input-group-text" style="background:var(--green-light);color:var(--green-dark);font-weight:700;border-color:#d4e6d9;">ريال</span>
+                            </div>
+                            <span asp-validation-for="Amount" class="text-danger small"></span>
+                        </div>
 
-                <div class="col-12">
-                    <label asp-for="Notes" class="form-label"></label>
-                    <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
-                </div>
+                        <div class="col-md-6">
+                            <label asp-for="PaymentType" class="form-label"></label>
+                            <select asp-for="PaymentType" class="form-select" id="paymentType">
+                                <option value="">— اختر —</option>
+                                <option value="2">شبكة POS</option>
+                                <option value="3">تحويل بنكي</option>
+                                <option value="4">عيني</option>
+                            </select>
+                            <span asp-validation-for="PaymentType" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-12" id="inKindRow" style="display:none">
+                            <label asp-for="InKindDescription" class="form-label"></label>
+                            <input asp-for="InKindDescription" class="form-control" />
+                            <span asp-validation-for="InKindDescription" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="DonorName" class="form-label"></label>
+                            <input asp-for="DonorName" class="form-control" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="DonorPhone" class="form-label"></label>
+                            <input asp-for="DonorPhone" class="form-control" dir="ltr" placeholder="05xxxxxxxx" />
+                            <small class="text-muted"><i class="bi bi-whatsapp text-success"></i> الإيصال سيُرسل واتساب لهذا الرقم</small>
+                            <span asp-validation-for="DonorPhone" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="Notes" class="form-label"></label>
+                            <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-success btn-lg flex-grow-1">
+                            <i class="bi bi-check-circle"></i> تسجيل التبرع
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary btn-lg">
+                            <i class="bi bi-x-circle"></i> إلغاء
+                        </a>
+                    </div>
+                </form>
             </div>
-
-            <div class="mt-4">
-                <button type="submit" class="btn btn-success btn-lg">
-                    <i class="bi bi-check-circle"></i> تسجيل التبرع
-                </button>
-                <a asp-action="Index" class="btn btn-secondary">
-                    <i class="bi bi-x-circle"></i> إلغاء
-                </a>
-            </div>
-        </form>
+        </div>
     </div>
 </div>
 

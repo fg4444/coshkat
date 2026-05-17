@@ -1,4 +1,4 @@
-const CACHE = 'coshkat-v1';
+const CACHE = 'coshkat-v2';
 const STATIC = [
   '/',
   '/offline.html',
@@ -31,6 +31,10 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
+
+  // Never intercept auth pages — always hit network fresh
+  if (url.pathname.startsWith('/Account/')) return;
+
   const isStatic = /\.(css|js|woff2?|ttf|svg|png|jpg|ico)$/.test(url.pathname) ||
     url.hostname.includes('jsdelivr') || url.hostname.includes('fonts.googleapis');
 

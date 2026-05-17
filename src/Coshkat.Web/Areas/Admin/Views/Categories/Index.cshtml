@@ -1,9 +1,9 @@
 @model IEnumerable<Coshkat.Domain.Entities.ProjectCategory>
-@{ ViewData["Title"] = "تصنيفات المشاريع"; }
+@{ ViewData["Title"] = "مواسم المشاريع"; }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h3><i class="bi bi-tags"></i> تصنيفات المشاريع</h3>
-    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-circle"></i> إضافة تصنيف</a>
+    <h3><i class="bi bi-tags"></i> مواسم المشاريع</h3>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-circle"></i> إضافة موسم</a>
 </div>
 
 <div class="card">
@@ -19,7 +19,7 @@
             </thead>
             <tbody>
             @if (!Model.Any())
-            { <tr><td colspan="4" class="text-center text-muted py-4">لا توجد تصنيفات</td></tr> }
+            { <tr><td colspan="4" class="text-center text-muted py-4">لا توجد مواسم</td></tr> }
             @foreach (var c in Model)
             {
                 <tr>
@@ -29,7 +29,7 @@
                     <td class="text-end">
                         <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
                         <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline"
-                              onsubmit="return confirm('تأكيد حذف التصنيف؟');">
+                              onsubmit="return confirm('تأكيد حذف الموسم؟');">
                             @Html.AntiForgeryToken()
                             <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
                         </form>
