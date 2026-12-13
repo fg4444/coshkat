@@ -1,44 +1,44 @@
 @model IEnumerable<Coshkat.Web.Areas.Admin.Models.UserListItemViewModel>
 @{ ViewData["Title"] = "المستخدمون"; }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h3><i class="bi bi-person-badge"></i> المستخدمون</h3>
-    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-circle"></i> إضافة مستخدم</a>
+<div class="page-head">
+    <div>
+        <a asp-controller="Home" asp-action="Index" class="back-link"><i class="bi bi-arrow-right" aria-hidden="true"></i>الإدارة</a>
+        <h1 class="page-title">المستخدمون</h1>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Create" class="btn btn--primary"><i class="bi bi-plus-circle" aria-hidden="true"></i>إضافة مستخدم</a>
+    </div>
 </div>
 
-<div class="card">
-    <div class="card-body p-0">
-        <table class="table table-striped table-hover mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>الاسم</th>
-                    <th>البريد</th>
-                    <th>الدور</th>
-                    <th>الموقع</th>
-                    <th>الحالة</th>
-                    <th class="text-end">الإجراءات</th>
-                </tr>
+<div class="panel">
+    <div class="table-wrap">
+        <table class="table table--stack">
+            <thead>
+                <tr><th>الاسم</th><th>البريد</th><th>الدور</th><th>الموقع</th><th>الحالة</th><th></th></tr>
             </thead>
             <tbody>
             @if (!Model.Any())
-            { <tr><td colspan="6" class="text-center text-muted py-4">لا يوجد مستخدمون</td></tr> }
+            {
+                <tr><td colspan="6" class="table-empty">لا يوجد مستخدمون</td></tr>
+            }
             @foreach (var u in Model)
             {
                 <tr>
-                    <td>@u.FullName</td>
-                    <td dir="ltr">@u.Email</td>
-                    <td><span class="badge bg-info">@u.Role</span></td>
-                    <td>@(u.LocationName ?? "—")</td>
-                    <td>
-                        @if (u.IsActive) { <span class="badge bg-success">نشط</span> }
-                        else { <span class="badge bg-secondary">معطّل</span> }
-                    </td>
-                    <td class="text-end">
-                        <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
-                        <form asp-action="Delete" asp-route-id="@u.Id" method="post" class="d-inline" onsubmit="return confirm('تعطيل المستخدم؟');">
-                            @Html.AntiForgeryToken()
-                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-slash-circle"></i></button>
-                        </form>
+                    <td class="cell-primary" data-label="الاسم">@u.FullName</td>
+                    <td data-label="البريد"><span class="ltr">@u.Email</span></td>
+                    <td data-label="الدور"><span class="badge badge--info">@(u.Role switch { UserRoles.Admin => "مدير عام", UserRoles.Supervisor => "مشرف", UserRoles.Employee => "موظف", _ => u.Role })</span></td>
+                    <td data-label="الموقع">@(u.LocationName ?? "—")</td>
+                    <td data-label="الحالة">@if (u.IsActive) { <span class="badge badge--ok">نشط</span> } else { <span class="badge">معطّل</span> }</td>
+                    <td class="cell-actions">
+                        <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn--sm btn--outline"><i class="bi bi-pencil" aria-hidden="true"></i>تعديل</a>
+                        @if (u.IsActive)
+                        {
+                            <form asp-action="Delete" asp-route-id="@u.Id" method="post" class="inline-form" data-confirm="تعطيل المستخدم؟">
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn--sm btn--danger-outline"><i class="bi bi-slash-circle" aria-hidden="true"></i>تعطيل</button>
+                            </form>
+                        }
                     </td>
                 </tr>
             }

@@ -90,6 +90,11 @@ public class DonationsController : Controller
             vm.LockLocation = true;
         }
         await PopulateOptionsAsync(vm, user);
+        if (!vm.LocationId.HasValue && vm.LocationOptions.Count() == 1)
+        {
+            vm.LocationId = int.Parse(vm.LocationOptions.First().Value);
+            await PopulateOptionsAsync(vm, user);
+        }
         return View(vm);
     }
 

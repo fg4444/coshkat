@@ -1,11 +1,10 @@
-const CACHE = 'coshkat-v3';
+const CACHE = 'coshkat-v4';
 const STATIC = [
   '/offline.html',
   '/manifest.webmanifest',
   '/icons/icon.svg',
-  '/css/site.css',
-  'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css',
-  'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js',
+  '/css/theme.css',
+  '/css/app.css',
   'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css'
 ];
 

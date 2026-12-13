@@ -1,45 +1,46 @@
 @model IEnumerable<Coshkat.Domain.Entities.Donor>
 @{ ViewData["Title"] = "المتبرعون"; }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h3><i class="bi bi-people"></i> المتبرعون</h3>
-    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-circle"></i> إضافة متبرع</a>
+<div class="page-head">
+    <div>
+        <a asp-controller="Home" asp-action="Index" class="back-link"><i class="bi bi-arrow-right" aria-hidden="true"></i>الإدارة</a>
+        <h1 class="page-title">المتبرعون</h1>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Create" class="btn btn--primary"><i class="bi bi-plus-circle" aria-hidden="true"></i>إضافة متبرع</a>
+    </div>
 </div>
 
-<form method="get" class="mb-3">
-    <div class="input-group">
-        <input type="text" name="q" value="@ViewBag.Query" class="form-control" placeholder="بحث بالاسم أو الجوال..." />
-        <button class="btn btn-outline-secondary"><i class="bi bi-search"></i></button>
-    </div>
+<form method="get" class="form-row" style="margin-bottom:var(--space-4)">
+    <label class="field">
+        <span class="field-label is-hidden">بحث</span>
+        <input type="search" name="q" value="@ViewBag.Query" class="input" placeholder="بحث بالاسم أو الجوال..." />
+    </label>
+    <button class="btn"><i class="bi bi-search" aria-hidden="true"></i>بحث</button>
 </form>
 
-<div class="card">
-    <div class="card-body p-0">
-        <table class="table table-striped table-hover mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>#</th>
-                    <th>الاسم</th>
-                    <th>الجوال</th>
-                    <th>البريد</th>
-                    <th class="text-end">الإجراءات</th>
-                </tr>
+<div class="panel">
+    <div class="table-wrap">
+        <table class="table table--stack">
+            <thead>
+                <tr><th>الاسم</th><th>الجوال</th><th>البريد</th><th></th></tr>
             </thead>
             <tbody>
             @if (!Model.Any())
-            { <tr><td colspan="5" class="text-center text-muted py-4">لا توجد نتائج</td></tr> }
+            {
+                <tr><td colspan="4" class="table-empty">لا توجد نتائج</td></tr>
+            }
             @foreach (var d in Model)
             {
                 <tr>
-                    <td>@d.Id</td>
-                    <td>@(d.FullName ?? "—")</td>
-                    <td dir="ltr">@d.PhoneNumber</td>
-                    <td>@d.Email</td>
-                    <td class="text-end">
-                        <a asp-action="Edit" asp-route-id="@d.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
-                        <form asp-action="Delete" asp-route-id="@d.Id" method="post" class="d-inline" onsubmit="return confirm('تأكيد الحذف؟');">
+                    <td class="cell-primary" data-label="الاسم">@(d.FullName ?? "—")</td>
+                    <td data-label="الجوال"><span class="ltr">@d.PhoneNumber</span></td>
+                    <td data-label="البريد"><span class="ltr">@(d.Email ?? "—")</span></td>
+                    <td class="cell-actions">
+                        <a asp-action="Edit" asp-route-id="@d.Id" class="btn btn--sm btn--outline"><i class="bi bi-pencil" aria-hidden="true"></i>تعديل</a>
+                        <form asp-action="Delete" asp-route-id="@d.Id" method="post" class="inline-form" data-confirm="تأكيد حذف المتبرع؟">
                             @Html.AntiForgeryToken()
-                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                            <button class="btn btn--sm btn--danger-outline" aria-label="حذف"><i class="bi bi-trash" aria-hidden="true"></i></button>
                         </form>
                     </td>
                 </tr>

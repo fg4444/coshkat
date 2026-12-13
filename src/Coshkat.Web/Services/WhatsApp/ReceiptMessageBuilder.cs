@@ -8,7 +8,6 @@ public static class ReceiptMessageBuilder
 {
     public static string Build(Donation donation, string organizationName)
     {
-        var ar = CultureInfo.GetCultureInfo("ar-SA");
         var paymentLabel = donation.PaymentType switch
         {
             PaymentType.Cash => "نقدي",
@@ -24,10 +23,10 @@ public static class ReceiptMessageBuilder
             "شكراً لتبرعكم الكريم 🌹",
             "",
             $"*رقم الإيصال:* {donation.ReceiptNumber}",
-            $"*التاريخ:* {donation.Date.ToLocalTime():yyyy-MM-dd HH:mm}",
+            $"*التاريخ:* {BusinessTime.ToLocal(donation.Date).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}",
             $"*المشروع:* {donation.Project?.Name}",
             $"*الموقع:* {donation.Location?.Name}",
-            $"*المبلغ:* {donation.Amount.ToString("N2", ar)} {donation.Currency}",
+            $"*المبلغ:* {donation.Amount.ToString("N2", CultureInfo.InvariantCulture)} {donation.Currency}",
             $"*طريقة الدفع:* {paymentLabel}"
         };
 

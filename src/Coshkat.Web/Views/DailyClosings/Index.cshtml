@@ -2,22 +2,22 @@
 @using Coshkat.Domain.Enums
 @{ ViewData["Title"] = "الإقفالات اليومية"; }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h3><i class="bi bi-calendar-check"></i> الإقفالات اليومية</h3>
-    <a asp-action="Today" class="btn btn-primary">
-        <i class="bi bi-box-arrow-up"></i> إقفال اليوم
-    </a>
+<div class="page-head">
+    <h1 class="page-title">الإقفالات اليومية</h1>
+    <div class="page-actions">
+        <a asp-action="Today" class="btn btn--primary"><i class="bi bi-box-arrow-up" aria-hidden="true"></i>إقفال اليوم</a>
+    </div>
 </div>
 
-<div class="card">
-    <div class="card-body p-0">
-        <table class="table table-striped table-hover mb-0">
-            <thead class="table-light">
+<div class="panel">
+    <div class="table-wrap">
+        <table class="table table--stack">
+            <thead>
                 <tr>
                     <th>التاريخ</th>
                     <th>الموقع</th>
                     <th>الموظف</th>
-                    <th class="text-end">الإجمالي</th>
+                    <th class="num">الإجمالي</th>
                     <th>الحالة</th>
                     <th></th>
                 </tr>
@@ -25,28 +25,26 @@
             <tbody>
             @if (!Model.Any())
             {
-                <tr><td colspan="6" class="text-center text-muted py-4">لا توجد إقفالات</td></tr>
+                <tr><td colspan="6" class="table-empty">لا توجد إقفالات</td></tr>
             }
             @foreach (var c in Model)
             {
                 <tr>
-                    <td>@c.Date.ToString("yyyy-MM-dd")</td>
-                    <td>@c.LocationName</td>
-                    <td>@c.EmployeeName</td>
-                    <td class="text-end fw-bold">@c.GrandTotal.ToString("N2")</td>
-                    <td>
+                    <td class="cell-primary nowrap" data-label="التاريخ">@c.Date.ToString("yyyy-MM-dd")</td>
+                    <td data-label="الموقع">@c.LocationName</td>
+                    <td data-label="الموظف">@c.EmployeeName</td>
+                    <td class="num" data-label="الإجمالي">@c.GrandTotal.ToString("N2")</td>
+                    <td data-label="الحالة">
                         @switch (c.Status)
                         {
-                            case DailyClosingStatus.Draft: <span class="badge bg-secondary">مسودة</span> break;
-                            case DailyClosingStatus.Submitted: <span class="badge bg-warning text-dark">مُسلّم</span> break;
-                            case DailyClosingStatus.Approved: <span class="badge bg-success">معتمد</span> break;
-                            case DailyClosingStatus.Rejected: <span class="badge bg-danger">مرفوض</span> break;
+                            case DailyClosingStatus.Draft: <span class="badge">مسودة</span> break;
+                            case DailyClosingStatus.Submitted: <span class="badge badge--warn">بانتظار الاعتماد</span> break;
+                            case DailyClosingStatus.Approved: <span class="badge badge--ok">معتمد</span> break;
+                            case DailyClosingStatus.Rejected: <span class="badge badge--danger">مرفوض</span> break;
                         }
                     </td>
-                    <td>
-                        <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">
-                            <i class="bi bi-eye"></i> عرض
-                        </a>
+                    <td class="cell-actions">
+                        <a asp-action="Details" asp-route-id="@c.Id" class="btn btn--sm btn--outline">عرض</a>
                     </td>
                 </tr>
             }

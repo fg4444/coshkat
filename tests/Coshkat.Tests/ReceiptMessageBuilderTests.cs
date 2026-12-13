@@ -30,6 +30,14 @@ public class ReceiptMessageBuilderTests
         Assert.Contains("150", msg);
     }
 
+    [Fact]
+    public void Build_Shows_Riyadh_Time_And_Gregorian_Date_Whatever_The_Server_Zone()
+    {
+        var msg = ReceiptMessageBuilder.Build(Sample(), "X");
+        Assert.Contains("2026-04-12 13:30", msg);
+        Assert.Contains("150.75", msg);
+    }
+
     [Theory]
     [InlineData(PaymentType.Cash, "نقدي")]
     [InlineData(PaymentType.POS, "شبكة POS")]

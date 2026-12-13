@@ -1,97 +1,96 @@
 @model Coshkat.Web.Areas.Admin.Models.ProjectViewModel
 @{ ViewData["Title"] = Model.Id == 0 ? "إضافة مشروع" : "تعديل مشروع"; }
 
-<h3><i class="bi bi-folder"></i> @ViewData["Title"]</h3>
+<div class="narrow">
+    <div class="page-head">
+        <div>
+            <a asp-action="Index" class="back-link"><i class="bi bi-arrow-right" aria-hidden="true"></i>المشاريع</a>
+            <h1 class="page-title">@ViewData["Title"]</h1>
+        </div>
+    </div>
 
-<div class="card mt-3">
-    <div class="card-body">
-        <form asp-action="Save" method="post">
-            @Html.AntiForgeryToken()
-            <input type="hidden" asp-for="Id" />
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
-
-            <div class="row g-3">
-                <div class="col-md-8">
-                    <label asp-for="Name" class="form-label"></label>
-                    <input asp-for="Name" class="form-control" />
-                    <span asp-validation-for="Name" class="text-danger small"></span>
-                </div>
-                <div class="col-md-4">
-                    <label asp-for="CategoryId" class="form-label"></label>
-                    <select asp-for="CategoryId" asp-items="Model.CategoryOptions" class="form-select">
-                        <option value="">— اختر —</option>
-                    </select>
-                    <span asp-validation-for="CategoryId" class="text-danger small"></span>
-                </div>
-                <div class="col-12">
-                    <label asp-for="Description" class="form-label"></label>
-                    <textarea asp-for="Description" class="form-control" rows="3"></textarea>
-                </div>
-
-                <div class="col-md-4">
-                    <label asp-for="StartDate" class="form-label"></label>
-                    <input asp-for="StartDate" type="date" class="form-control" />
-                </div>
-                <div class="col-md-4">
-                    <label asp-for="EndDate" class="form-label"></label>
-                    <input asp-for="EndDate" type="date" class="form-control" />
-                </div>
-                <div class="col-md-4">
-                    <label asp-for="TargetAmount" class="form-label"></label>
-                    <input asp-for="TargetAmount" type="number" step="0.01" class="form-control" />
-                </div>
-
-                <div class="col-md-4">
-                    <label asp-for="Status" class="form-label"></label>
-                    <select asp-for="Status" class="form-select">
+    <form asp-action="Save" method="post" class="panel">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <div class="panel-body stack stack--tight">
+            <div asp-validation-summary="ModelOnly" class="alert alert--error" role="alert"></div>
+            <div class="form-grid">
+                <label class="field span-all">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.Name)</span>
+                    <input asp-for="Name" class="input" />
+                    <span asp-validation-for="Name" class="field-error"></span>
+                </label>
+                <label class="field">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.CategoryId)</span>
+                    <select asp-for="CategoryId" asp-items="Model.CategoryOptions" class="select"><option value="">— اختر —</option></select>
+                    <span asp-validation-for="CategoryId" class="field-error"></span>
+                </label>
+                <label class="field">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.Status)</span>
+                    <select asp-for="Status" class="select">
                         <option value="@((int)Coshkat.Domain.Enums.ProjectStatus.Active)">نشط</option>
                         <option value="@((int)Coshkat.Domain.Enums.ProjectStatus.Paused)">موقوف</option>
                         <option value="@((int)Coshkat.Domain.Enums.ProjectStatus.Closed)">مغلق</option>
                     </select>
-                </div>
-                <div class="col-md-4 d-flex align-items-end">
-                    <div class="form-check">
-                        <input asp-for="AutoCloseOnTarget" class="form-check-input" />
-                        <label asp-for="AutoCloseOnTarget" class="form-check-label"></label>
-                    </div>
-                </div>
-                <div class="col-md-4 d-flex align-items-end">
-                    <div class="form-check">
-                        <input asp-for="IsAvailableInAllLocations" class="form-check-input" id="availableAll" />
-                        <label asp-for="IsAvailableInAllLocations" class="form-check-label"></label>
-                    </div>
-                </div>
+                </label>
+                <label class="field span-all">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.Description)</span>
+                    <textarea asp-for="Description" class="textarea" rows="3"></textarea>
+                </label>
+                <label class="field">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.StartDate)</span>
+                    <input asp-for="StartDate" type="date" class="input" />
+                </label>
+                <label class="field">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.EndDate)</span>
+                    <input asp-for="EndDate" type="date" class="input" />
+                </label>
+                <label class="field">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.TargetAmount)</span>
+                    <input asp-for="TargetAmount" type="number" step="0.01" min="0" class="input input-num" inputmode="decimal" />
+                </label>
+            </div>
 
-                <div class="col-12" id="locationsBlock">
-                    <label class="form-label">المواقع المحددة</label>
-                    <div class="border rounded p-2" style="max-height: 200px; overflow-y: auto;">
+            <label class="check">
+                <input asp-for="AutoCloseOnTarget" />
+                <span>@Html.DisplayNameFor(m => m.AutoCloseOnTarget)</span>
+            </label>
+            <label class="check">
+                <input asp-for="IsAvailableInAllLocations" id="availableAll" />
+                <span>@Html.DisplayNameFor(m => m.IsAvailableInAllLocations)</span>
+            </label>
+
+            <div class="field" id="locationsBlock">
+                <span class="field-label">المواقع المحددة</span>
+                <div class="check-box">
+                    <div class="check-list">
                         @foreach (var loc in Model.LocationOptions)
                         {
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" name="SelectedLocationIds" value="@loc.Value"
-                                       id="loc_@loc.Value" @(Model.SelectedLocationIds.Contains(int.Parse(loc.Value)) ? "checked" : "") />
-                                <label class="form-check-label" for="loc_@loc.Value">@loc.Text</label>
-                            </div>
+                            <label class="check">
+                                <input type="checkbox" name="SelectedLocationIds" value="@loc.Value"
+                                       @(Model.SelectedLocationIds.Contains(int.Parse(loc.Value)) ? "checked" : "") />
+                                <span>@loc.Text</span>
+                            </label>
                         }
                     </div>
                 </div>
             </div>
-
-            <div class="mt-4">
-                <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> حفظ</button>
-                <a asp-action="Index" class="btn btn-secondary"><i class="bi bi-x-circle"></i> إلغاء</a>
-            </div>
-        </form>
-    </div>
+        </div>
+        <div class="panel-foot actions-row actions-row--stretch">
+            <button type="submit" class="btn btn--primary"><i class="bi bi-save" aria-hidden="true"></i>حفظ</button>
+            <a asp-action="Index" class="btn">إلغاء</a>
+        </div>
+    </form>
 </div>
 
 @section Scripts {
-    <partial name="_ValidationScriptsPartial" />
     <script>
-        const cb = document.getElementById('availableAll');
-        const block = document.getElementById('locationsBlock');
-        function toggle() { block.style.display = cb.checked ? 'none' : 'block'; }
-        cb.addEventListener('change', toggle);
-        toggle();
+        (function () {
+            const cb = document.getElementById('availableAll');
+            const block = document.getElementById('locationsBlock');
+            function toggle() { block.classList.toggle('is-hidden', cb.checked); }
+            cb.addEventListener('change', toggle);
+            toggle();
+        })();
     </script>
 }

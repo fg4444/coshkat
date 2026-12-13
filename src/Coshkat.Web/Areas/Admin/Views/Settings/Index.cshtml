@@ -1,52 +1,61 @@
 @model Coshkat.Web.Areas.Admin.Models.SettingsViewModel
-@{ ViewData["Title"] = "إعدادات النظام"; }
+@{ ViewData["Title"] = "الإعدادات"; }
 
-<h3><i class="bi bi-gear"></i> إعدادات النظام</h3>
-
-<div class="card mt-3">
-    <div class="card-body">
-        <form asp-action="Save" method="post">
-            @Html.AntiForgeryToken()
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
-
-            <h5 class="mt-2">بيانات الجهة</h5>
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label asp-for="OrganizationName" class="form-label"></label>
-                    <input asp-for="OrganizationName" class="form-control" />
-                    <span asp-validation-for="OrganizationName" class="text-danger small"></span>
-                </div>
-                <div class="col-md-3">
-                    <label asp-for="DefaultCurrency" class="form-label"></label>
-                    <input asp-for="DefaultCurrency" class="form-control" dir="ltr" />
-                </div>
-                <div class="col-md-12">
-                    <label asp-for="ReceiptHeader" class="form-label"></label>
-                    <textarea asp-for="ReceiptHeader" class="form-control" rows="2"></textarea>
-                </div>
-                <div class="col-md-12">
-                    <label asp-for="ReceiptFooter" class="form-label"></label>
-                    <textarea asp-for="ReceiptFooter" class="form-control" rows="2"></textarea>
-                </div>
-            </div>
-
-            <hr class="my-4" />
-            <h5>الميزات</h5>
-            <div class="form-check form-switch">
-                <input asp-for="EnableDailyClosing" class="form-check-input" />
-                <label asp-for="EnableDailyClosing" class="form-check-label"></label>
-                <div class="text-muted small">عند التعطيل لن تظهر شاشة الإقفال اليومي في القائمة</div>
-            </div>
-
-            <hr class="my-4" />
-            <h5>الواتساب</h5>
-            <p class="text-muted">يتولى مسؤول الاستضافة ضبط اتصال الواتساب بشكل آمن. لا تُحفظ مفاتيح الاتصال في هذه الصفحة.</p>
-
-            <div class="mt-4">
-                <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> حفظ الإعدادات</button>
-            </div>
-        </form>
+<div class="narrow">
+    <div class="page-head">
+        <div>
+            <a asp-controller="Home" asp-action="Index" class="back-link"><i class="bi bi-arrow-right" aria-hidden="true"></i>الإدارة</a>
+            <h1 class="page-title">إعدادات النظام</h1>
+        </div>
     </div>
-</div>
 
-@section Scripts { <partial name="_ValidationScriptsPartial" /> }
+    <form asp-action="Save" method="post" class="stack">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert--error" role="alert"></div>
+
+        <section class="panel">
+            <div class="panel-head"><h2 class="panel-title">بيانات الجهة والإيصال</h2></div>
+            <div class="panel-body form-grid">
+                <label class="field">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.OrganizationName)</span>
+                    <input asp-for="OrganizationName" class="input" />
+                    <span asp-validation-for="OrganizationName" class="field-error"></span>
+                </label>
+                <label class="field">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.DefaultCurrency)</span>
+                    <input asp-for="DefaultCurrency" class="input input-num" />
+                </label>
+                <label class="field span-all">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.ReceiptHeader)</span>
+                    <textarea asp-for="ReceiptHeader" class="textarea" rows="2"></textarea>
+                </label>
+                <label class="field span-all">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.ReceiptFooter)</span>
+                    <textarea asp-for="ReceiptFooter" class="textarea" rows="2"></textarea>
+                </label>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head"><h2 class="panel-title">الميزات</h2></div>
+            <div class="panel-body">
+                <label class="check">
+                    <input asp-for="EnableDailyClosing" />
+                    <span>@Html.DisplayNameFor(m => m.EnableDailyClosing)</span>
+                </label>
+                <span class="field-hint">عند التعطيل ما تظهر شاشة الإقفال اليومي في القائمة.</span>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head"><h2 class="panel-title">الواتساب</h2></div>
+            <div class="panel-body">
+                <p class="muted" style="margin:0">يتولى مسؤول الاستضافة ضبط اتصال الواتساب بشكل آمن. لا تُحفظ مفاتيح الاتصال في هذه الصفحة.</p>
+            </div>
+        </section>
+
+        <div class="actions-row actions-row--stretch">
+            <button type="submit" class="btn btn--primary btn--big"><i class="bi bi-save" aria-hidden="true"></i>حفظ الإعدادات</button>
+        </div>
+    </form>
+</div>

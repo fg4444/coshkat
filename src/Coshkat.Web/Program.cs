@@ -8,6 +8,17 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Serilog;
 
+var appCulture = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.GetCultureInfo("ar-SA").Clone();
+appCulture.DateTimeFormat.Calendar = new System.Globalization.GregorianCalendar();
+appCulture.NumberFormat.NumberDecimalSeparator = ".";
+appCulture.NumberFormat.NumberGroupSeparator = ",";
+appCulture.NumberFormat.CurrencyDecimalSeparator = ".";
+appCulture.NumberFormat.CurrencyGroupSeparator = ",";
+appCulture.NumberFormat.DigitSubstitution = System.Globalization.DigitShapes.None;
+appCulture.NumberFormat.NativeDigits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+System.Globalization.CultureInfo.DefaultThreadCurrentCulture = appCulture;
+System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = appCulture;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Serilog
@@ -49,7 +60,22 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<Coshkat.Web.Services.Audit.IAuditService, Coshkat.Web.Services.Audit.AuditService>();
 
 builder.Services.AddScoped<AccountScopeFilter>();
-builder.Services.AddControllersWithViews(options => options.Filters.AddService<AccountScopeFilter>());
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.AddService<AccountScopeFilter>();
+    var messages = options.ModelBindingMessageProvider;
+    messages.SetValueMustNotBeNullAccessor(_ => "هذا الحقل مطلوب");
+    messages.SetMissingBindRequiredValueAccessor(_ => "هذا الحقل مطلوب");
+    messages.SetMissingKeyOrValueAccessor(() => "هذا الحقل مطلوب");
+    messages.SetMissingRequestBodyRequiredValueAccessor(() => "البيانات المطلوبة غير موجودة");
+    messages.SetAttemptedValueIsInvalidAccessor((value, _) => $"القيمة «{value}» غير صحيحة");
+    messages.SetNonPropertyAttemptedValueIsInvalidAccessor(value => $"القيمة «{value}» غير صحيحة");
+    messages.SetUnknownValueIsInvalidAccessor(_ => "القيمة غير صحيحة");
+    messages.SetNonPropertyUnknownValueIsInvalidAccessor(() => "القيمة غير صحيحة");
+    messages.SetValueIsInvalidAccessor(value => $"القيمة «{value}» غير صحيحة");
+    messages.SetValueMustBeANumberAccessor(_ => "يجب إدخال رقم");
+    messages.SetNonPropertyValueMustBeANumberAccessor(() => "يجب إدخال رقم");
+});
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = 429;

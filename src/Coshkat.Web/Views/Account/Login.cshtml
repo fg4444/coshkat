@@ -1,121 +1,42 @@
 @model Coshkat.Web.Models.Account.LoginViewModel
 @{
     ViewData["Title"] = "تسجيل الدخول";
-    Layout = "_Layout";
 }
 
-@section Styles {
-    <style>
-        :root {
-            --green: #3A7040;
-            --green-dark: #1F5226;
-            --green-light: #D6EDD9;
-            --cream: #EBF5EC;
-        }
-        body { background: var(--cream) !important; }
-        body > .container { max-width: 100% !important; padding: 0 !important; }
-        main { padding: 0 !important; min-height: 100vh !important; }
-        footer { display: none !important; }
-        #login-page {
-            min-height: 100vh;
-            background: linear-gradient(135deg, var(--green-dark) 0%, var(--green) 60%, #5a9e72 100%);
-            display: flex; align-items: center; justify-content: center;
-            padding: 20px;
-        }
-        .login-card {
-            background: #fff;
-            border-radius: 24px;
-            padding: 44px 36px;
-            width: 100%; max-width: 420px;
-            box-shadow: 0 24px 64px rgba(0,0,0,0.22);
-        }
-        .login-logo { text-align: center; margin-bottom: 28px; }
-        .login-logo .logo-box {
-            width: 200px; height: 130px;
-            border-radius: 16px;
-            background: linear-gradient(135deg, var(--green-dark), var(--green));
-            display: flex; align-items: center; justify-content: center;
-            margin: 0 auto 16px;
-            box-shadow: 0 8px 24px rgba(61,107,65,0.3);
-            overflow: hidden;
-            padding: 12px;
-        }
-        .login-logo .logo-box img { width: 100%; height: 100%; object-fit: contain; }
-        .login-logo h2 {
-            font-family: 'Amiri', 'Tajawal', serif;
-            font-size: 1.35rem;
-            color: var(--green-dark);
-            line-height: 1.4;
-            font-weight: 700;
-        }
-        .login-logo p { color: #888; font-size: 0.88rem; margin-top: 4px; }
-        .login-divider { height: 2px; background: var(--green-light); margin: 22px 0; border-radius: 2px; }
-        .login-card label { display: block; font-weight: 700; font-size: 0.95rem; color: var(--green-dark); margin-bottom: 7px; }
-        .login-card input[type="email"],
-        .login-card input[type="text"],
-        .login-card input[type="password"] {
-            width: 100%; padding: 13px 16px;
-            border: 2px solid #d4e6d9; border-radius: 10px;
-            font-family: 'Tajawal', sans-serif; font-size: 1rem;
-            background: #fff; transition: border-color .2s, box-shadow .2s;
-            margin-bottom: 16px;
-        }
-        .login-card input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgba(74,124,89,0.13); }
-        .btn-login {
-            width: 100%; padding: 15px;
-            background: linear-gradient(135deg, var(--green-dark), var(--green));
-            color: #fff; border: none; border-radius: 12px;
-            font-family: 'Tajawal', sans-serif; font-size: 1.05rem; font-weight: 800;
-            cursor: pointer; transition: all .22s;
-            box-shadow: 0 4px 16px rgba(45,90,61,0.25);
-            display: flex; align-items: center; justify-content: center; gap: 8px;
-        }
-        .btn-login:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(45,90,61,0.35); color: #fff; }
-        .login-error {
-            background: #fff0f0; border: 1.5px solid #ffcccc; border-radius: 10px;
-            padding: 11px 14px; color: #c0392b; font-size: 0.9rem; font-weight: 600;
-            margin-bottom: 14px;
-        }
-        .remember-row { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
-        .remember-row input[type="checkbox"] { accent-color: var(--green); width: 18px; height: 18px; }
-        .remember-row label { margin: 0; color: #555; font-weight: 600; font-size: 0.92rem; }
-    </style>
-}
-
-<div id="login-page">
-    <div class="login-card">
-        <div class="login-logo">
-            <div class="logo-box">
-                <img src="~/images/logo.png" alt="جمعية البر الخيرية بالبصر" />
+<div class="login-wrap">
+    <div class="panel login-card">
+        <div class="panel-body">
+            <div class="login-brand">
+                <img class="login-logo" src="~/images/logo.png" alt="جمعية البر الخيرية بالبصر" />
+                <div>
+                    <h1 class="panel-title">كوشكات</h1>
+                    <span class="panel-sub">نظام إدارة التبرعات</span>
+                </div>
             </div>
-            <h2>نظام كوشكات لإدارة التبرعات</h2>
-            <p>الرجاء تسجيل الدخول للمتابعة</p>
+
+            <form asp-action="Login" method="post" class="stack stack--tight">
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="alert alert--error" role="alert"></div>
+
+                <label class="field">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.Email)</span>
+                    <input class="input input-num" asp-for="Email" autocomplete="username" autofocus required />
+                    <span asp-validation-for="Email" class="field-error"></span>
+                </label>
+
+                <label class="field">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.Password)</span>
+                    <input class="input input-num" asp-for="Password" type="password" autocomplete="current-password" required />
+                    <span asp-validation-for="Password" class="field-error"></span>
+                </label>
+
+                <label class="check">
+                    <input asp-for="RememberMe" type="checkbox" />
+                    <span>@Html.DisplayNameFor(m => m.RememberMe)</span>
+                </label>
+
+                <button type="submit" class="btn btn--primary btn--big btn--block">دخول</button>
+            </form>
         </div>
-
-        <div class="login-divider"></div>
-
-        <form asp-action="Login" method="post">
-            <input type="hidden" asp-for="ReturnUrl" />
-            <div asp-validation-summary="ModelOnly" class="login-error" role="alert"></div>
-
-            <label asp-for="Email"></label>
-            <input asp-for="Email" autocomplete="username" dir="ltr" placeholder="admin@coshkat.local" />
-
-            <label asp-for="Password"></label>
-            <input asp-for="Password" type="password" autocomplete="current-password" dir="ltr" />
-
-            <div class="remember-row">
-                <input asp-for="RememberMe" type="checkbox" id="rememberMe" />
-                <label for="rememberMe">@Html.DisplayNameFor(m => m.RememberMe)</label>
-            </div>
-
-            <button type="submit" class="btn-login">
-                <i class="bi bi-box-arrow-in-right"></i> دخول
-            </button>
-        </form>
     </div>
 </div>
-
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}

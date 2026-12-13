@@ -1,131 +1,139 @@
 @model Coshkat.Web.Models.Donations.DonationCreateViewModel
-@{ ViewData["Title"] = "تسجيل تبرع جديد"; }
+@{
+    ViewData["Title"] = "تسجيل تبرع جديد";
+    var paymentOptions = new[]
+    {
+        (Value: 2, Label: "شبكة", Icon: "bi-credit-card"),
+        (Value: 3, Label: "تحويل بنكي", Icon: "bi-bank"),
+        (Value: 4, Label: "عيني", Icon: "bi-box-seam"),
+    };
+    var selectedPayment = Model.PaymentType is null ? (int?)null : (int)Model.PaymentType.Value;
+}
 
-<div class="row justify-content-center">
-    <div class="col-lg-9">
-        <div class="card mt-3">
-            <div class="card-body p-4 p-md-5">
-                <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom border-2" style="border-color: var(--green-light) !important;">
-                    <div class="rounded-3 d-flex align-items-center justify-content-center"
-                         style="width:52px;height:52px;background:linear-gradient(135deg,var(--green-dark),var(--green));color:#fff;font-size:1.6rem;">
-                        <i class="bi bi-cash-coin"></i>
-                    </div>
-                    <div>
-                        <h3 class="mb-0">تسجيل تبرع جديد</h3>
-                        <small class="text-muted">يرجى تعبئة بيانات التبرع بدقة</small>
-                    </div>
-                </div>
-
-                <form asp-action="Save" method="post" id="donationForm">
-                    @Html.AntiForgeryToken()
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
-
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label asp-for="LocationId" class="form-label"></label>
-                            @if (Model.LockLocation)
-                            {
-                                <select asp-items="Model.LocationOptions" class="form-select" id="locationSelect" disabled>
-                                    <option value="">— اختر الموقع —</option>
-                                </select>
-                                <input type="hidden" asp-for="LocationId" />
-                            }
-                            else
-                            {
-                                <select asp-for="LocationId" asp-items="Model.LocationOptions" class="form-select" id="locationSelect">
-                                    <option value="">— اختر الموقع —</option>
-                                </select>
-                            }
-                            <span asp-validation-for="LocationId" class="text-danger small"></span>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label asp-for="ProjectId" class="form-label"></label>
-                            <select asp-for="ProjectId" asp-items="Model.ProjectOptions"
-                                    class="form-select" id="projectSelect">
-                                <option value="">— اختر المشروع —</option>
-                            </select>
-                            <span asp-validation-for="ProjectId" class="text-danger small"></span>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label asp-for="Amount" class="form-label"></label>
-                            <div class="input-group">
-                                <input asp-for="Amount" class="form-control form-control-lg" dir="ltr" autofocus />
-                                <span class="input-group-text" style="background:var(--green-light);color:var(--green-dark);font-weight:700;border-color:#d4e6d9;">ريال</span>
-                            </div>
-                            <span asp-validation-for="Amount" class="text-danger small"></span>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label asp-for="PaymentType" class="form-label"></label>
-                            <select asp-for="PaymentType" class="form-select" id="paymentType">
-                                <option value="">— اختر —</option>
-                                <option value="2">شبكة POS</option>
-                                <option value="3">تحويل بنكي</option>
-                                <option value="4">عيني</option>
-                            </select>
-                            <span asp-validation-for="PaymentType" class="text-danger small"></span>
-                        </div>
-
-                        <div class="col-12" id="inKindRow" style="display:none">
-                            <label asp-for="InKindDescription" class="form-label"></label>
-                            <input asp-for="InKindDescription" class="form-control" />
-                            <span asp-validation-for="InKindDescription" class="text-danger small"></span>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label asp-for="DonorName" class="form-label"></label>
-                            <input asp-for="DonorName" class="form-control" />
-                        </div>
-
-                        <div class="col-md-6">
-                            <label asp-for="DonorPhone" class="form-label"></label>
-                            <input asp-for="DonorPhone" class="form-control" dir="ltr" placeholder="05xxxxxxxx" />
-                            <small class="text-muted"><i class="bi bi-whatsapp text-success"></i> الإيصال سيُرسل واتساب لهذا الرقم</small>
-                            <span asp-validation-for="DonorPhone" class="text-danger small"></span>
-                        </div>
-
-                        <div class="col-12">
-                            <label asp-for="Notes" class="form-label"></label>
-                            <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
-                        </div>
-                    </div>
-
-                    <div class="mt-4 d-flex gap-2">
-                        <button type="submit" class="btn btn-success btn-lg flex-grow-1">
-                            <i class="bi bi-check-circle"></i> تسجيل التبرع
-                        </button>
-                        <a asp-action="Index" class="btn btn-outline-secondary btn-lg">
-                            <i class="bi bi-x-circle"></i> إلغاء
-                        </a>
-                    </div>
-                </form>
-            </div>
+<div class="narrow">
+    <div class="page-head">
+        <div>
+            <a asp-action="Index" class="back-link"><i class="bi bi-arrow-right" aria-hidden="true"></i>التبرعات</a>
+            <h1 class="page-title">تسجيل تبرع جديد</h1>
+            <p class="page-sub">اكتب بيانات التبرع، وبعد الحفظ يطلع الإيصال ويُرسل للمتبرع.</p>
         </div>
     </div>
+
+    <form asp-action="Save" method="post" id="donationForm" class="panel">
+        @Html.AntiForgeryToken()
+        <div class="panel-body stack">
+            <div asp-validation-summary="ModelOnly" class="alert alert--error" role="alert"></div>
+
+            <div class="form-grid">
+                <label class="field">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.LocationId)</span>
+                    @if (Model.LockLocation)
+                    {
+                        <input class="input" id="locationSelect" disabled
+                               value="@(Model.LocationOptions.FirstOrDefault(o => o.Value == Model.LocationId?.ToString())?.Text)" />
+                        <input type="hidden" asp-for="LocationId" />
+                    }
+                    else
+                    {
+                        <select asp-for="LocationId" asp-items="Model.LocationOptions" class="select" id="locationSelect">
+                            <option value="">— اختر الموقع —</option>
+                        </select>
+                    }
+                    <span asp-validation-for="LocationId" class="field-error"></span>
+                </label>
+
+                <label class="field">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.ProjectId)</span>
+                    <select asp-for="ProjectId" asp-items="Model.ProjectOptions" class="select" id="projectSelect">
+                        <option value="">— اختر المشروع —</option>
+                    </select>
+                    <span asp-validation-for="ProjectId" class="field-error"></span>
+                </label>
+            </div>
+
+            <label class="field">
+                <span class="field-label">@Html.DisplayNameFor(m => m.Amount)</span>
+                <span class="input-affix">
+                    <input asp-for="Amount" class="input input--big input-num" inputmode="decimal" autocomplete="off" value="@(Model.Amount > 0 ? Model.Amount.ToString("0.##") : "")" />
+                    <span class="input-affix-text">ريال</span>
+                </span>
+                <span asp-validation-for="Amount" class="field-error"></span>
+            </label>
+
+            <fieldset class="field" style="border:0;padding:0;margin:0">
+                <legend class="field-label" style="padding:0;margin-bottom:var(--space-1)">@Html.DisplayNameFor(m => m.PaymentType)</legend>
+                <div class="choice-grid">
+                    @foreach (var p in paymentOptions)
+                    {
+                        <label class="choice">
+                            <input type="radio" name="PaymentType" value="@p.Value" checked="@(selectedPayment == p.Value)" />
+                            <span><i class="bi @p.Icon" aria-hidden="true"></i>@p.Label</span>
+                        </label>
+                    }
+                </div>
+                <span asp-validation-for="PaymentType" class="field-error"></span>
+            </fieldset>
+
+            <label class="field" id="inKindRow">
+                <span class="field-label">@Html.DisplayNameFor(m => m.InKindDescription)</span>
+                <input asp-for="InKindDescription" class="input" />
+                <span asp-validation-for="InKindDescription" class="field-error"></span>
+            </label>
+
+            <div class="form-grid">
+                <label class="field">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.DonorName) <span class="faint">(اختياري)</span></span>
+                    <input asp-for="DonorName" class="input" autocomplete="off" />
+                </label>
+
+                <label class="field">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.DonorPhone) <span class="faint">(اختياري)</span></span>
+                    <input asp-for="DonorPhone" class="input input-num" type="tel" inputmode="tel" placeholder="05xxxxxxxx" autocomplete="off" />
+                    <span class="field-hint"><i class="bi bi-whatsapp" aria-hidden="true"></i> الإيصال يُرسل واتساب لهذا الرقم</span>
+                    <span asp-validation-for="DonorPhone" class="field-error"></span>
+                </label>
+            </div>
+
+            <label class="field">
+                <span class="field-label">@Html.DisplayNameFor(m => m.Notes) <span class="faint">(اختياري)</span></span>
+                <textarea asp-for="Notes" class="textarea" rows="2"></textarea>
+            </label>
+        </div>
+        <div class="panel-foot">
+            <div class="actions-row actions-row--stretch">
+                <button type="submit" class="btn btn--primary btn--big" style="flex:1 1 auto"><i class="bi bi-check-circle" aria-hidden="true"></i>تسجيل التبرع</button>
+                <a asp-action="Index" class="btn btn--big">إلغاء</a>
+            </div>
+        </div>
+    </form>
 </div>
 
 @section Scripts {
-    <partial name="_ValidationScriptsPartial" />
     <script>
         (function () {
             const locSel = document.getElementById('locationSelect');
             const projSel = document.getElementById('projectSelect');
-            const paySel = document.getElementById('paymentType');
             const inKindRow = document.getElementById('inKindRow');
+            const form = document.getElementById('donationForm');
 
             function toggleInKind() {
-                inKindRow.style.display = paySel.value === '4' ? '' : 'none';
+                const checked = form.querySelector('input[name="PaymentType"]:checked');
+                inKindRow.classList.toggle('is-hidden', !checked || checked.value !== '4');
             }
-            paySel.addEventListener('change', toggleInKind);
+            form.querySelectorAll('input[name="PaymentType"]').forEach(r => r.addEventListener('change', toggleInKind));
             toggleInKind();
+
+            form.addEventListener('submit', function () {
+                const btn = form.querySelector('button[type="submit"]');
+                setTimeout(() => { btn.disabled = true; }, 0);
+            });
 
             if (!locSel.disabled) {
                 locSel.addEventListener('change', async function () {
                     projSel.innerHTML = '<option value="">— اختر المشروع —</option>';
                     if (!this.value) return;
-                    const res = await fetch('@Url.Action("ProjectsForLocation")' + '?locationId=' + this.value);
+                    const res = await fetch('@Url.Action("ProjectsForLocation")' + '?locationId=' + encodeURIComponent(this.value));
+                    if (!res.ok) return;
                     const data = await res.json();
                     for (const p of data) {
                         const opt = document.createElement('option');

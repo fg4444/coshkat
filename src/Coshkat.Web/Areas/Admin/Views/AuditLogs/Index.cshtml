@@ -1,75 +1,71 @@
 @model IEnumerable<Coshkat.Web.Areas.Admin.Models.AuditLogListItemViewModel>
 @{ ViewData["Title"] = "سجل التدقيق"; }
 
-<h3><i class="bi bi-shield-check"></i> سجل التدقيق</h3>
+<div class="page-head">
+    <div>
+        <a asp-controller="Home" asp-action="Index" class="back-link"><i class="bi bi-arrow-right" aria-hidden="true"></i>الإدارة</a>
+        <h1 class="page-title">سجل التدقيق</h1>
+        <p class="page-sub">يعرض آخر 500 سجل — استخدم الفلاتر للتخصيص.</p>
+    </div>
+</div>
 
-<div class="card mt-3 mb-3">
-    <div class="card-body">
-        <form method="get" class="row g-3">
-            <div class="col-md-3">
-                <label class="form-label">بحث</label>
-                <input type="text" name="q" class="form-control" value="@ViewBag.Q" placeholder="عملية / كيان / تفاصيل" />
-            </div>
-            <div class="col-md-2">
-                <label class="form-label">الكيان</label>
-                <select name="entity" class="form-select">
+<form method="get" class="panel">
+    <div class="panel-body stack stack--tight">
+        <div class="form-grid">
+            <label class="field">
+                <span class="field-label">بحث</span>
+                <input type="search" name="q" class="input" value="@ViewBag.Q" placeholder="عملية / كيان / تفاصيل" />
+            </label>
+            <label class="field">
+                <span class="field-label">الكيان</span>
+                <select name="entity" class="select">
                     <option value="">— الكل —</option>
                     @foreach (var e in new[] { "Donation", "DailyClosing", "SystemSettings", "User", "Project", "Location" })
                     {
                         <option value="@e" selected="@(ViewBag.Entity as string == e)">@e</option>
                     }
                 </select>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label">من تاريخ</label>
-                <input type="date" name="from" class="form-control" value="@ViewBag.From" />
-            </div>
-            <div class="col-md-2">
-                <label class="form-label">إلى تاريخ</label>
-                <input type="date" name="to" class="form-control" value="@ViewBag.To" />
-            </div>
-            <div class="col-md-3 align-self-end">
-                <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> بحث</button>
-                <a asp-action="Index" class="btn btn-outline-secondary">إعادة تعيين</a>
-            </div>
-        </form>
+            </label>
+            <label class="field">
+                <span class="field-label">من تاريخ</span>
+                <input type="date" name="from" class="input" value="@ViewBag.From" />
+            </label>
+            <label class="field">
+                <span class="field-label">إلى تاريخ</span>
+                <input type="date" name="to" class="input" value="@ViewBag.To" />
+            </label>
+        </div>
+        <div class="actions-row actions-row--stretch">
+            <button type="submit" class="btn btn--primary"><i class="bi bi-search" aria-hidden="true"></i>بحث</button>
+            <a asp-action="Index" class="btn">إعادة تعيين</a>
+        </div>
     </div>
-</div>
+</form>
 
-<div class="card">
-    <div class="card-body p-0">
-        <table class="table table-striped table-hover table-sm mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>الوقت</th>
-                    <th>المستخدم</th>
-                    <th>العملية</th>
-                    <th>الكيان</th>
-                    <th>المعرّف</th>
-                    <th>التفاصيل</th>
-                    <th>IP</th>
-                </tr>
+<div class="panel section-gap">
+    <div class="table-wrap">
+        <table class="table table--stack">
+            <thead>
+                <tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>الكيان</th><th>المعرّف</th><th>التفاصيل</th><th>IP</th></tr>
             </thead>
             <tbody>
             @if (!Model.Any())
             {
-                <tr><td colspan="7" class="text-center text-muted py-4">لا توجد سجلات</td></tr>
+                <tr><td colspan="7" class="table-empty">لا توجد سجلات</td></tr>
             }
             @foreach (var l in Model)
             {
                 <tr>
-                    <td><small>@l.Timestamp.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")</small></td>
-                    <td>@l.UserName</td>
-                    <td><span class="badge bg-info">@l.Action</span></td>
-                    <td>@l.EntityName</td>
-                    <td><code>@l.EntityId</code></td>
-                    <td><small class="text-muted">@l.Details</small></td>
-                    <td dir="ltr"><small>@l.IpAddress</small></td>
+                    <td class="cell-primary nowrap" data-label="الوقت"><span class="ltr">@BusinessTime.ToLocal(l.Timestamp).ToString("yyyy-MM-dd HH:mm:ss")</span></td>
+                    <td data-label="المستخدم">@l.UserName</td>
+                    <td data-label="العملية"><span class="badge badge--info">@l.Action</span></td>
+                    <td data-label="الكيان">@l.EntityName</td>
+                    <td data-label="المعرّف"><code>@l.EntityId</code></td>
+                    <td data-label="التفاصيل"><span class="muted small">@l.Details</span></td>
+                    <td data-label="IP"><span class="ltr small">@l.IpAddress</span></td>
                 </tr>
             }
             </tbody>
         </table>
     </div>
 </div>
-
-<p class="text-muted small mt-2">يعرض آخر 500 سجل — استخدم الفلاتر للتخصيص.</p>

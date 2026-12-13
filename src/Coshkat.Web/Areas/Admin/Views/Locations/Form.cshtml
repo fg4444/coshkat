@@ -1,52 +1,49 @@
 @model Coshkat.Web.Areas.Admin.Models.LocationViewModel
-@{
-    ViewData["Title"] = Model.Id == 0 ? "إضافة موقع" : "تعديل موقع";
-}
+@{ ViewData["Title"] = Model.Id == 0 ? "إضافة موقع" : "تعديل موقع"; }
 
-<h3><i class="bi bi-geo-alt"></i> @ViewData["Title"]</h3>
-
-<div class="card mt-3">
-    <div class="card-body">
-        <form asp-action="Save" method="post">
-            @Html.AntiForgeryToken()
-            <input type="hidden" asp-for="Id" />
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
-
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label asp-for="Name" class="form-label"></label>
-                    <input asp-for="Name" class="form-control" />
-                    <span asp-validation-for="Name" class="text-danger small"></span>
-                </div>
-                <div class="col-md-6">
-                    <label asp-for="City" class="form-label"></label>
-                    <input asp-for="City" class="form-control" />
-                    <span asp-validation-for="City" class="text-danger small"></span>
-                </div>
-                <div class="col-md-12">
-                    <label asp-for="Address" class="form-label"></label>
-                    <input asp-for="Address" class="form-control" />
-                    <span asp-validation-for="Address" class="text-danger small"></span>
-                </div>
-                <div class="col-md-6">
-                    <label asp-for="Phone" class="form-label"></label>
-                    <input asp-for="Phone" class="form-control" dir="ltr" />
-                    <span asp-validation-for="Phone" class="text-danger small"></span>
-                </div>
-                <div class="col-md-6 d-flex align-items-end">
-                    <div class="form-check">
-                        <input asp-for="IsActive" class="form-check-input" />
-                        <label asp-for="IsActive" class="form-check-label"></label>
-                    </div>
-                </div>
-            </div>
-
-            <div class="mt-4">
-                <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> حفظ</button>
-                <a asp-action="Index" class="btn btn-secondary"><i class="bi bi-x-circle"></i> إلغاء</a>
-            </div>
-        </form>
+<div class="narrow">
+    <div class="page-head">
+        <div>
+            <a asp-action="Index" class="back-link"><i class="bi bi-arrow-right" aria-hidden="true"></i>المواقع</a>
+            <h1 class="page-title">@ViewData["Title"]</h1>
+        </div>
     </div>
-</div>
 
-@section Scripts { <partial name="_ValidationScriptsPartial" /> }
+    <form asp-action="Save" method="post" class="panel">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <div class="panel-body stack stack--tight">
+            <div asp-validation-summary="ModelOnly" class="alert alert--error" role="alert"></div>
+            <div class="form-grid">
+                <label class="field">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.Name)</span>
+                    <input asp-for="Name" class="input" />
+                    <span asp-validation-for="Name" class="field-error"></span>
+                </label>
+                <label class="field">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.City)</span>
+                    <input asp-for="City" class="input" />
+                    <span asp-validation-for="City" class="field-error"></span>
+                </label>
+                <label class="field span-all">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.Address)</span>
+                    <input asp-for="Address" class="input" />
+                    <span asp-validation-for="Address" class="field-error"></span>
+                </label>
+                <label class="field">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.Phone)</span>
+                    <input asp-for="Phone" class="input input-num" type="tel" />
+                    <span asp-validation-for="Phone" class="field-error"></span>
+                </label>
+                <label class="check" style="align-self:end">
+                    <input asp-for="IsActive" />
+                    <span>@Html.DisplayNameFor(m => m.IsActive)</span>
+                </label>
+            </div>
+        </div>
+        <div class="panel-foot actions-row actions-row--stretch">
+            <button type="submit" class="btn btn--primary"><i class="bi bi-save" aria-hidden="true"></i>حفظ</button>
+            <a asp-action="Index" class="btn">إلغاء</a>
+        </div>
+    </form>
+</div>

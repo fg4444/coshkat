@@ -1,107 +1,114 @@
 @model Coshkat.Web.Models.DailyClosings.DailyClosingDetailsViewModel
 @using Coshkat.Domain.Enums
-@{ ViewData["Title"] = $"إقفال {Model.Date:yyyy-MM-dd}"; }
+@{
+    ViewData["Title"] = $"إقفال {Model.Date:yyyy-MM-dd}";
+    var canReview = Model.Status == DailyClosingStatus.Submitted
+        && (User.IsInRole(UserRoles.Admin) || User.IsInRole(UserRoles.Supervisor));
+}
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h3><i class="bi bi-calendar-check"></i> إقفال @Model.Date.ToString("yyyy-MM-dd")</h3>
-    <a asp-action="Index" class="btn btn-secondary">
-        <i class="bi bi-arrow-right"></i> رجوع
-    </a>
+<div class="page-head">
+    <div>
+        <a asp-action="Index" class="back-link"><i class="bi bi-arrow-right" aria-hidden="true"></i>الإقفالات</a>
+        <h1 class="page-title">إقفال <span class="ltr">@Model.Date.ToString("yyyy-MM-dd")</span></h1>
+        <p class="page-sub">@Model.LocationName · @Model.EmployeeName</p>
+    </div>
+    @switch (Model.Status)
+    {
+        case DailyClosingStatus.Submitted: <span class="badge badge--warn badge--lg">بانتظار الاعتماد</span> break;
+        case DailyClosingStatus.Approved: <span class="badge badge--ok badge--lg">معتمد</span> break;
+        case DailyClosingStatus.Rejected: <span class="badge badge--danger badge--lg">مرفوض</span> break;
+    }
 </div>
 
-<div class="card mb-3">
-    <div class="card-body">
-        <div class="row">
-            <div class="col-md-6">
-                <dl class="row mb-0">
-                    <dt class="col-sm-4">الموقع</dt><dd class="col-sm-8">@Model.LocationName</dd>
-                    <dt class="col-sm-4">الموظف</dt><dd class="col-sm-8">@Model.EmployeeName</dd>
-                    <dt class="col-sm-4">التسليم</dt>
-                    <dd class="col-sm-8">@Model.SubmittedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</dd>
-                    <dt class="col-sm-4">الحالة</dt>
-                    <dd class="col-sm-8">
-                        @switch (Model.Status)
-                        {
-                            case DailyClosingStatus.Submitted: <span class="badge bg-warning text-dark">مُسلّم — بانتظار الاعتماد</span> break;
-                            case DailyClosingStatus.Approved: <span class="badge bg-success">معتمد</span> break;
-                            case DailyClosingStatus.Rejected: <span class="badge bg-danger">مرفوض</span> break;
-                        }
-                    </dd>
+<div class="layout-main-side">
+    <section class="panel">
+        <div class="panel-head"><h2 class="panel-title">التبرعات المشمولة (@Model.Donations.Count)</h2></div>
+        <div class="table-wrap">
+            <table class="table table--stack">
+                <thead>
+                    <tr>
+                        <th>رقم الإيصال</th>
+                        <th>الوقت</th>
+                        <th>المشروع</th>
+                        <th>المتبرع</th>
+                        <th>الدفع</th>
+                        <th class="num">المبلغ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (!Model.Donations.Any())
+                {
+                    <tr><td colspan="6" class="table-empty">لا توجد تبرعات</td></tr>
+                }
+                @foreach (var d in Model.Donations)
+                {
+                    <tr>
+                        <td class="cell-primary" data-label="رقم الإيصال"><code>@d.ReceiptNumber</code></td>
+                        <td data-label="الوقت" class="nowrap">@BusinessTime.ToLocal(d.Time).ToString("HH:mm")</td>
+                        <td data-label="المشروع">@d.ProjectName</td>
+                        <td data-label="المتبرع">@(d.DonorName ?? "—")</td>
+                        <td data-label="الدفع">
+                            @(d.PaymentType switch {
+                                PaymentType.Cash => "نقدي",
+                                PaymentType.POS => "شبكة",
+                                PaymentType.BankTransfer => "تحويل",
+                                PaymentType.InKind => "عيني",
+                                _ => "—"
+                            })
+                        </td>
+                        <td class="num" data-label="المبلغ">@d.Amount.ToString("N2")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="stack">
+        <section class="panel">
+            <div class="panel-head"><h2 class="panel-title">الملخص</h2></div>
+            <div class="panel-body">
+                <dl class="summary-list">
+                    <div class="summary-row"><dt>نقدي</dt><dd>@Model.TotalCash.ToString("N2")</dd></div>
+                    <div class="summary-row"><dt>شبكة</dt><dd>@Model.TotalPOS.ToString("N2")</dd></div>
+                    <div class="summary-row"><dt>تحويل بنكي</dt><dd>@Model.TotalBankTransfer.ToString("N2")</dd></div>
+                    <div class="summary-row"><dt>تبرعات عينية</dt><dd>@Model.TotalInKindCount</dd></div>
+                    <div class="summary-row summary-row--total"><dt>الإجمالي</dt><dd>@Model.GrandTotal.ToString("N2")</dd></div>
+                </dl>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-body">
+                <dl class="summary-list">
+                    <div class="summary-row"><dt>التسليم</dt><dd class="ltr">@(BusinessTime.ToLocal(Model.SubmittedAt)?.ToString("yyyy-MM-dd HH:mm") ?? "—")</dd></div>
                     @if (Model.Status == DailyClosingStatus.Approved)
                     {
-                        <dt class="col-sm-4">اعتمد من</dt><dd class="col-sm-8">@Model.ApprovedByName — @Model.ApprovedAt?.ToLocalTime().ToString("HH:mm")</dd>
+                        <div class="summary-row"><dt>اعتمده</dt><dd>@Model.ApprovedByName · <span class="ltr">@BusinessTime.ToLocal(Model.ApprovedAt)?.ToString("HH:mm")</span></dd></div>
                     }
                     @if (Model.Status == DailyClosingStatus.Rejected && !string.IsNullOrEmpty(Model.RejectionReason))
                     {
-                        <dt class="col-sm-4">سبب الرفض</dt><dd class="col-sm-8">@Model.RejectionReason</dd>
+                        <div class="summary-row"><dt>سبب الرفض</dt><dd>@Model.RejectionReason</dd></div>
                     }
                 </dl>
             </div>
-            <div class="col-md-6">
-                <dl class="row mb-0">
-                    <dt class="col-sm-6">نقدي</dt><dd class="col-sm-6 text-end">@Model.TotalCash.ToString("N2")</dd>
-                    <dt class="col-sm-6">POS</dt><dd class="col-sm-6 text-end">@Model.TotalPOS.ToString("N2")</dd>
-                    <dt class="col-sm-6">تحويل بنكي</dt><dd class="col-sm-6 text-end">@Model.TotalBankTransfer.ToString("N2")</dd>
-                    <dt class="col-sm-6">تبرعات عينية</dt><dd class="col-sm-6 text-end">@Model.TotalInKindCount</dd>
-                    <dt class="col-sm-6 fs-5">الإجمالي</dt>
-                    <dd class="col-sm-6 text-end fs-5 fw-bold text-success">@Model.GrandTotal.ToString("N2")</dd>
-                </dl>
-            </div>
-        </div>
-
-        @if (Model.Status == DailyClosingStatus.Submitted && (User.IsInRole(Coshkat.Domain.Enums.UserRoles.Admin) || User.IsInRole(Coshkat.Domain.Enums.UserRoles.Supervisor)))
-        {
-            <hr />
-            <div class="d-flex gap-2">
-                <form asp-action="Approve" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('اعتماد الإقفال؟');">
-                    @Html.AntiForgeryToken()
-                    <button class="btn btn-success"><i class="bi bi-check2-all"></i> اعتماد</button>
-                </form>
-                <form asp-action="Reject" asp-route-id="@Model.Id" method="post" class="d-flex gap-2" onsubmit="return confirm('رفض الإقفال؟');">
-                    @Html.AntiForgeryToken()
-                    <input type="text" name="reason" class="form-control" placeholder="سبب الرفض" required />
-                    <button class="btn btn-danger"><i class="bi bi-x-circle"></i> رفض</button>
-                </form>
-            </div>
-        }
-    </div>
-</div>
-
-<div class="card">
-    <div class="card-header">التبرعات المشمولة (@Model.Donations.Count)</div>
-    <div class="card-body p-0">
-        <table class="table table-sm mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>رقم الإيصال</th>
-                    <th>الوقت</th>
-                    <th>المشروع</th>
-                    <th>المتبرع</th>
-                    <th>نوع الدفع</th>
-                    <th class="text-end">المبلغ</th>
-                </tr>
-            </thead>
-            <tbody>
-            @foreach (var d in Model.Donations)
+            @if (canReview)
             {
-                <tr>
-                    <td><code>@d.ReceiptNumber</code></td>
-                    <td>@d.Time.ToLocalTime().ToString("HH:mm")</td>
-                    <td>@d.ProjectName</td>
-                    <td>@(d.DonorName ?? "—")</td>
-                    <td>
-                        @(d.PaymentType switch {
-                            PaymentType.Cash => "نقدي",
-                            PaymentType.POS => "POS",
-                            PaymentType.BankTransfer => "تحويل",
-                            PaymentType.InKind => "عيني",
-                            _ => "—"
-                        })
-                    </td>
-                    <td class="text-end">@d.Amount.ToString("N2")</td>
-                </tr>
+                <div class="panel-foot stack stack--tight">
+                    <form asp-action="Approve" asp-route-id="@Model.Id" method="post" data-confirm="اعتماد الإقفال؟">
+                        @Html.AntiForgeryToken()
+                        <button class="btn btn--primary btn--block"><i class="bi bi-check2-all" aria-hidden="true"></i>اعتماد</button>
+                    </form>
+                    <form asp-action="Reject" asp-route-id="@Model.Id" method="post" class="stack stack--tight" data-confirm="رفض الإقفال؟">
+                        @Html.AntiForgeryToken()
+                        <label class="field">
+                            <span class="field-label">سبب الرفض</span>
+                            <input type="text" name="reason" class="input" required />
+                        </label>
+                        <button class="btn btn--danger-outline btn--block"><i class="bi bi-x-circle" aria-hidden="true"></i>رفض</button>
+                    </form>
+                </div>
             }
-            </tbody>
-        </table>
+        </section>
     </div>
 </div>

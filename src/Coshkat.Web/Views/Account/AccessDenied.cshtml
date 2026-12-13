@@ -1,12 +1,24 @@
+@using Microsoft.AspNetCore.Identity
+@using Coshkat.Infrastructure.Identity
+@inject UserManager<ApplicationUser> Users
 @{
     ViewData["Title"] = "الوصول مرفوض";
+    var user = await Users.GetUserAsync(User);
+    var missingLocation = user is not null && user.LocationId is null && !User.IsInRole(Coshkat.Domain.Enums.UserRoles.Admin);
 }
 
-<div class="text-center mt-5">
-    <i class="bi bi-shield-exclamation text-danger" style="font-size: 5rem;"></i>
-    <h2 class="mt-3">الوصول مرفوض</h2>
-    <p class="text-muted">ليس لديك صلاحية الوصول إلى هذه الصفحة.</p>
-    <a asp-controller="Home" asp-action="Index" class="btn btn-primary mt-3">
-        <i class="bi bi-house"></i> العودة للرئيسية
-    </a>
+<div class="panel narrow--sm">
+    <div class="empty-state">
+        <i class="bi bi-shield-exclamation" aria-hidden="true"></i>
+        <h1 class="page-title">الوصول مرفوض</h1>
+        @if (missingLocation)
+        {
+            <p class="muted">حسابك غير مربوط بموقع. اطلب من مدير النظام يربط حسابك بالموقع اللي تشتغل فيه من صفحة المستخدمين.</p>
+        }
+        else
+        {
+            <p class="muted">ليس لديك صلاحية الوصول إلى هذه الصفحة.</p>
+            <a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn--primary">الرئيسية</a>
+        }
+    </div>
 </div>
