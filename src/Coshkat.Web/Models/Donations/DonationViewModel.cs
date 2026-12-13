@@ -37,7 +37,7 @@ public class DonationCreateViewModel
     public string? DonorPhone { get; set; }
 
     [Display(Name = "ملاحظات")]
-    [StringLength(1000)]
+    [StringLength(500)]
     public string? Notes { get; set; }
 
     public IEnumerable<SelectListItem> LocationOptions { get; set; } = [];

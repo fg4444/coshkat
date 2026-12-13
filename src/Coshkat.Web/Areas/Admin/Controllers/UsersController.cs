@@ -74,60 +74,47 @@ public class UsersController : AdminBaseController
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Save(UserViewModel vm)
     {
+        if (!UserRoles.All.Contains(vm.Role)) ModelState.AddModelError(nameof(vm.Role), "الدور غير صحيح");
+        if (vm.Role != UserRoles.Admin && !vm.LocationId.HasValue)
+            ModelState.AddModelError(nameof(vm.LocationId), "يجب تحديد فرع المستخدم");
+        if (vm.LocationId.HasValue && !await _db.Locations.AnyAsync(l => l.Id == vm.LocationId && l.IsActive))
+            ModelState.AddModelError(nameof(vm.LocationId), "الفرع غير متاح");
         if (string.IsNullOrEmpty(vm.Id) && string.IsNullOrEmpty(vm.Password))
-            ModelState.AddModelError(nameof(vm.Password), "كلمة المرور مطلوبة عند إنشاء مستخدم جديد");
+            ModelState.AddModelError(nameof(vm.Password), "كلمة المرور مطلوبة");
+        if (!ModelState.IsValid) return await InvalidForm(vm);
 
-        if (!ModelState.IsValid)
+        await using var transaction = await DatabaseWriteLock.BeginAsync(_db);
+        var isNew = string.IsNullOrEmpty(vm.Id);
+        var user = isNew ? new ApplicationUser { TenantId = _db.GetCurrentTenantId(), EmailConfirmed = true }
+            : await _userManager.FindByIdAsync(vm.Id!);
+        if (user is null) return NotFound();
+        if (!isNew && (!vm.IsActive || vm.Role != UserRoles.Admin) && await IsLastAdmin(user))
         {
-            await PopulateOptionsAsync(vm);
-            return View("Form", vm);
+            ModelState.AddModelError("", "لا يمكن تعطيل أو تغيير دور آخر مدير نشط");
+            return await InvalidForm(vm);
         }
-
-        if (string.IsNullOrEmpty(vm.Id))
+        user.FullName = vm.FullName;
+        user.Email = vm.Email;
+        user.UserName = vm.Email;
+        user.PhoneNumber = vm.PhoneNumber;
+        user.LocationId = vm.LocationId;
+        user.IsActive = vm.IsActive;
+        var result = isNew ? await _userManager.CreateAsync(user, vm.Password!) : await _userManager.UpdateAsync(user);
+        if (!Check(result)) return await InvalidForm(vm);
+        if (!isNew)
         {
-            var user = new ApplicationUser
-            {
-                UserName = vm.Email,
-                Email = vm.Email,
-                EmailConfirmed = true,
-                FullName = vm.FullName,
-                PhoneNumber = vm.PhoneNumber,
-                LocationId = vm.LocationId,
-                IsActive = vm.IsActive
-            };
-            var result = await _userManager.CreateAsync(user, vm.Password!);
-            if (!result.Succeeded)
-            {
-                foreach (var e in result.Errors) ModelState.AddModelError("", e.Description);
-                await PopulateOptionsAsync(vm);
-                return View("Form", vm);
-            }
-            await _userManager.AddToRoleAsync(user, vm.Role);
-            TempData["Success"] = "تم إنشاء المستخدم";
-        }
-        else
-        {
-            var u = await _userManager.FindByIdAsync(vm.Id);
-            if (u is null) return NotFound();
-            u.FullName = vm.FullName;
-            u.Email = vm.Email;
-            u.UserName = vm.Email;
-            u.PhoneNumber = vm.PhoneNumber;
-            u.LocationId = vm.LocationId;
-            u.IsActive = vm.IsActive;
-            await _userManager.UpdateAsync(u);
-
-            var currentRoles = await _userManager.GetRolesAsync(u);
-            await _userManager.RemoveFromRolesAsync(u, currentRoles);
-            await _userManager.AddToRoleAsync(u, vm.Role);
-
+            if (!Check(await _userManager.RemoveFromRolesAsync(user, await _userManager.GetRolesAsync(user))))
+                return await InvalidForm(vm);
             if (!string.IsNullOrEmpty(vm.Password))
             {
-                var token = await _userManager.GeneratePasswordResetTokenAsync(u);
-                await _userManager.ResetPasswordAsync(u, token, vm.Password);
+                var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+                if (!Check(await _userManager.ResetPasswordAsync(user, token, vm.Password))) return await InvalidForm(vm);
             }
-            TempData["Success"] = "تم تحديث المستخدم";
         }
+        if (!Check(await _userManager.AddToRoleAsync(user, vm.Role))) return await InvalidForm(vm);
+        if (!Check(await _userManager.UpdateSecurityStampAsync(user))) return await InvalidForm(vm);
+        if (transaction is not null) await transaction.CommitAsync();
+        TempData["Success"] = "تم حفظ المستخدم";
         return RedirectToAction(nameof(Index));
     }
 
@@ -135,12 +122,34 @@ public class UsersController : AdminBaseController
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(string id)
     {
-        var u = await _userManager.FindByIdAsync(id);
-        if (u is null) return NotFound();
-        u.IsActive = false;
-        await _userManager.UpdateAsync(u);
-        TempData["Success"] = "تم تعطيل المستخدم";
+        await using var transaction = await DatabaseWriteLock.BeginAsync(_db);
+        var user = await _userManager.FindByIdAsync(id);
+        if (user is null) return NotFound();
+        if (await IsLastAdmin(user)) return BadRequest("لا يمكن تعطيل آخر مدير نشط");
+        user.IsActive = false;
+        if (!Check(await _userManager.UpdateAsync(user)) || !Check(await _userManager.UpdateSecurityStampAsync(user)))
+            return BadRequest("تعذر تعطيل المستخدم");
+        if (transaction is not null) await transaction.CommitAsync();
+        TempData["Success"] = "تم تعطيل المستخدم وإبطال جلساته";
         return RedirectToAction(nameof(Index));
+    }
+
+    private async Task<bool> IsLastAdmin(ApplicationUser user) =>
+        user.IsActive && await _userManager.IsInRoleAsync(user, UserRoles.Admin) &&
+        !(await _userManager.GetUsersInRoleAsync(UserRoles.Admin)).Any(u => u.Id != user.Id && u.IsActive);
+
+    private bool Check(IdentityResult result)
+    {
+        foreach (var error in result.Errors) ModelState.AddModelError("", error.Description);
+        return result.Succeeded;
+    }
+
+    private async Task<IActionResult> InvalidForm(UserViewModel vm)
+    {
+        vm.Password = null;
+        ModelState.SetModelValue(nameof(vm.Password), new Microsoft.AspNetCore.Mvc.ModelBinding.ValueProviderResult(""));
+        await PopulateOptionsAsync(vm);
+        return View("Form", vm);
     }
 
     private async Task PopulateOptionsAsync(UserViewModel vm)

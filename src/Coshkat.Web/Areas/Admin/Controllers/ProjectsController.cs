@@ -57,6 +57,11 @@ public class ProjectsController : AdminBaseController
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Save(ProjectViewModel vm)
     {
+        if (!await _db.ProjectCategories.AnyAsync(c => c.Id == vm.CategoryId))
+            ModelState.AddModelError(nameof(vm.CategoryId), "الموسم غير متاح");
+        if (!Enum.IsDefined(vm.Status)) ModelState.AddModelError(nameof(vm.Status), "الحالة غير صحيحة");
+        if (await _db.Locations.CountAsync(l => vm.SelectedLocationIds.Contains(l.Id) && l.IsActive) != vm.SelectedLocationIds.Distinct().Count())
+            ModelState.AddModelError(nameof(vm.SelectedLocationIds), "يوجد فرع غير متاح");
         if (!ModelState.IsValid)
         {
             await PopulateOptionsAsync(vm);

@@ -5,7 +5,8 @@ public interface ITenantProvider
     int GetTenantId();
 }
 
-public class DefaultTenantProvider : ITenantProvider
+// One trusted tenant per deployment. Never resolve tenant from request input.
+public class DefaultTenantProvider(Microsoft.Extensions.Configuration.IConfiguration configuration) : ITenantProvider
 {
-    public int GetTenantId() => 1;
+    public int GetTenantId() => int.TryParse(configuration["Tenancy:TenantId"], out var id) && id > 0 ? id : 1;
 }

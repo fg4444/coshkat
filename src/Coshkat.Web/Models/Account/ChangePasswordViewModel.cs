@@ -10,7 +10,7 @@ public class ChangePasswordViewModel
     public string CurrentPassword { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "كلمة المرور الجديدة مطلوبة")]
-    [StringLength(100, MinimumLength = 6, ErrorMessage = "كلمة المرور يجب أن تكون بين 6 و 100 حرفاً")]
+    [StringLength(100, MinimumLength = 12, ErrorMessage = "كلمة المرور يجب أن تكون بين 12 و 100 حرفاً")]
     [DataType(DataType.Password)]
     [Display(Name = "كلمة المرور الجديدة")]
     public string NewPassword { get; set; } = string.Empty;

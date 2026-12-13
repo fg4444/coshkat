@@ -1,3 +1,4 @@
+using Coshkat.Web.Services;
 using Coshkat.Domain.Entities;
 using Coshkat.Domain.Enums;
 using Coshkat.Infrastructure.Identity;
@@ -40,7 +41,8 @@ public class DailyClosingsController : Controller
         }
 
         var user = await _userManager.GetUserAsync(User);
-        if (user is null) return Challenge();
+        if (user is null || !user.IsActive) return Challenge();
+        if (!User.IsInRole(UserRoles.Admin) && !user.LocationId.HasValue) return Forbid();
 
         var query = _db.DailyClosings
             .Include(c => c.Location)
@@ -81,14 +83,16 @@ public class DailyClosingsController : Controller
         }
 
         var user = await _userManager.GetUserAsync(User);
-        if (user is null) return Challenge();
+        if (user is null || !user.IsActive) return Challenge();
+        if (!User.IsInRole(UserRoles.Admin) && !user.LocationId.HasValue) return Forbid();
         if (!user.LocationId.HasValue)
         {
             TempData["Error"] = "المستخدم غير مرتبط بموقع — لا يمكن إجراء الإقفال";
             return RedirectToAction(nameof(Index));
         }
 
-        var today = DateTime.UtcNow.Date;
+        var businessDate = BusinessTime.Today;
+        var today = BusinessTime.StartUtc(businessDate);
         var tomorrow = today.AddDays(1);
         var locationId = user.LocationId.Value;
 
@@ -104,7 +108,7 @@ public class DailyClosingsController : Controller
         var existingDraft = await _db.DailyClosings
             .AnyAsync(c => c.EmployeeId == user.Id &&
                            c.LocationId == locationId &&
-                           c.Date == today &&
+                           c.Date == businessDate &&
                            (c.Status == DailyClosingStatus.Submitted || c.Status == DailyClosingStatus.Approved));
 
         var vm = new DailyClosingTodayViewModel
@@ -146,12 +150,20 @@ public class DailyClosingsController : Controller
             return RedirectToAction("Index", "Home");
 
         var user = await _userManager.GetUserAsync(User);
-        if (user is null || !user.LocationId.HasValue) return Challenge();
+        if (user is null || !user.IsActive || !user.LocationId.HasValue) return Challenge();
 
-        var today = DateTime.UtcNow.Date;
+        var businessDate = BusinessTime.Today;
+        var today = BusinessTime.StartUtc(businessDate);
         var tomorrow = today.AddDays(1);
         var locationId = user.LocationId.Value;
 
+        await using var transaction = await DatabaseWriteLock.BeginAsync(_db);
+        if (await _db.DailyClosings.AnyAsync(c => c.EmployeeId == user.Id && c.LocationId == locationId &&
+            c.Date == businessDate && (c.Status == DailyClosingStatus.Submitted || c.Status == DailyClosingStatus.Approved)))
+        {
+            TempData["Error"] = "تم إقفال اليوم مسبقاً";
+            return RedirectToAction(nameof(Today));
+        }
         var donations = await _db.Donations
             .Where(d => d.LocationId == locationId &&
                         d.EmployeeId == user.Id &&
@@ -169,7 +181,7 @@ public class DailyClosingsController : Controller
         {
             EmployeeId = user.Id,
             LocationId = locationId,
-            Date = today,
+            Date = businessDate,
             TotalCash = donations.Where(d => d.PaymentType == PaymentType.Cash).Sum(d => d.Amount),
             TotalPOS = donations.Where(d => d.PaymentType == PaymentType.POS).Sum(d => d.Amount),
             TotalBankTransfer = donations.Where(d => d.PaymentType == PaymentType.BankTransfer).Sum(d => d.Amount),
@@ -188,6 +200,7 @@ public class DailyClosingsController : Controller
 
         await _audit.LogAsync("Submit", "DailyClosing", closing.Id.ToString(), $"Total={closing.GrandTotal:N2}, Count={donations.Count}");
 
+        if (transaction is not null) await transaction.CommitAsync();
         TempData["Success"] = $"تم تسليم إقفال اليوم — {closing.GrandTotal:N2} ريال";
         return RedirectToAction(nameof(Details), new { id = closing.Id });
     }
@@ -198,7 +211,8 @@ public class DailyClosingsController : Controller
             return RedirectToAction("Index", "Home");
 
         var user = await _userManager.GetUserAsync(User);
-        if (user is null) return Challenge();
+        if (user is null || !user.IsActive) return Challenge();
+        if (!User.IsInRole(UserRoles.Admin) && !user.LocationId.HasValue) return Forbid();
 
         var closing = await _db.DailyClosings
             .Include(c => c.Location)
@@ -207,10 +221,7 @@ public class DailyClosingsController : Controller
             .FirstOrDefaultAsync(c => c.Id == id);
         if (closing is null) return NotFound();
 
-        if (User.IsInRole(UserRoles.Employee) && closing.EmployeeId != user.Id)
-            return Forbid();
-        if (User.IsInRole(UserRoles.Supervisor) &&
-            user.LocationId.HasValue && closing.LocationId != user.LocationId.Value)
+        if (!AccessScope.CanReadRecord(User, user, closing.LocationId, closing.EmployeeId))
             return Forbid();
 
         var employee = await _userManager.FindByIdAsync(closing.EmployeeId);
@@ -259,10 +270,15 @@ public class DailyClosingsController : Controller
     public async Task<IActionResult> Approve(int id)
     {
         var user = await _userManager.GetUserAsync(User);
-        if (user is null) return Challenge();
+        if (user is null || !user.IsActive) return Challenge();
+        if (!User.IsInRole(UserRoles.Admin) && !user.LocationId.HasValue) return Forbid();
 
+        if (!await IsFeatureEnabledAsync()) return Forbid();
+        await using var transaction = await DatabaseWriteLock.BeginAsync(_db);
         var closing = await _db.DailyClosings.FindAsync(id);
         if (closing is null) return NotFound();
+        if (!AccessScope.CanUseLocation(User, user, closing.LocationId) ||
+            !(User.IsInRole(UserRoles.Admin) || User.IsInRole(UserRoles.Supervisor))) return Forbid();
         if (closing.Status != DailyClosingStatus.Submitted)
         {
             TempData["Error"] = "لا يمكن اعتماد هذا الإقفال";
@@ -276,6 +292,7 @@ public class DailyClosingsController : Controller
 
         await _audit.LogAsync("Approve", "DailyClosing", closing.Id.ToString());
 
+        if (transaction is not null) await transaction.CommitAsync();
         TempData["Success"] = "تم اعتماد الإقفال";
         return RedirectToAction(nameof(Details), new { id });
     }
@@ -285,10 +302,17 @@ public class DailyClosingsController : Controller
     [Authorize(Policy = "SupervisorOrAdmin")]
     public async Task<IActionResult> Reject(int id, string? reason)
     {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null || !user.IsActive) return Challenge();
+        if (!await IsFeatureEnabledAsync()) return Forbid();
+        if (reason?.Length > 500) return BadRequest("سبب الرفض أطول من الحد المسموح");
+        await using var transaction = await DatabaseWriteLock.BeginAsync(_db);
         var closing = await _db.DailyClosings
             .Include(c => c.Donations)
             .FirstOrDefaultAsync(c => c.Id == id);
         if (closing is null) return NotFound();
+        if (!AccessScope.CanUseLocation(User, user, closing.LocationId) ||
+            !(User.IsInRole(UserRoles.Admin) || User.IsInRole(UserRoles.Supervisor))) return Forbid();
         if (closing.Status != DailyClosingStatus.Submitted)
         {
             TempData["Error"] = "لا يمكن رفض هذا الإقفال";
@@ -303,6 +327,7 @@ public class DailyClosingsController : Controller
 
         await _audit.LogAsync("Reject", "DailyClosing", closing.Id.ToString(), reason);
 
+        if (transaction is not null) await transaction.CommitAsync();
         TempData["Success"] = "تم رفض الإقفال وإعادة التبرعات لحالة مفتوحة";
         return RedirectToAction(nameof(Details), new { id });
     }

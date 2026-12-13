@@ -20,12 +20,17 @@ builder.Host.UseSerilog((ctx, lc) => lc
 // Infrastructure (DbContext + Identity)
 builder.Services.AddInfrastructure(builder.Configuration);
 
+builder.Services.AddScoped<ActiveAccountCookieEvents>();
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
     options.SlidingExpiration = true;
+    options.EventsType = typeof(ActiveAccountCookieEvents);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+        ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
 });
 
 builder.Services.AddAuthorization(options =>
@@ -43,7 +48,18 @@ builder.Services.AddHttpClient<IWhatsAppService, UltraMsgWhatsAppService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<Coshkat.Web.Services.Audit.IAuditService, Coshkat.Web.Services.Audit.AuditService>();
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<AccountScopeFilter>();
+builder.Services.AddControllersWithViews(options => options.Filters.AddService<AccountScopeFilter>());
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = 429;
+    options.AddPolicy("login", context => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    options.AddPolicy("messages", context => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "anonymous",
+        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 3, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+});
 
 var app = builder.Build();
 
@@ -61,10 +77,18 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "same-origin";
+    await next();
+});
 app.UseStaticFiles();
 app.UseRouting();
 
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllerRoute(
@@ -83,7 +107,17 @@ using (var scope = app.Services.CreateScope())
     var userMgr = sp.GetRequiredService<UserManager<ApplicationUser>>();
     var roleMgr = sp.GetRequiredService<RoleManager<ApplicationRole>>();
     var cfg = sp.GetRequiredService<IConfiguration>();
-    await DbSeeder.SeedAsync(db, userMgr, roleMgr, cfg);
+    if (app.Environment.IsEnvironment("Testing"))
+    {
+        var connection = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(
+            Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.GetConnectionString(db.Database));
+        if (!connection.InitialCatalog.StartsWith("CoshkatSecurityTest_", StringComparison.Ordinal))
+            throw new InvalidOperationException("Testing must use an isolated CoshkatSecurityTest_ database.");
+    }
+    if (app.Environment.IsDevelopment() || cfg.GetValue<bool>("Database:RunSetupOnStartup"))
+        await DbSeeder.SeedAsync(db, userMgr, roleMgr, cfg);
 }
 
 app.Run();
+
+public partial class Program { }

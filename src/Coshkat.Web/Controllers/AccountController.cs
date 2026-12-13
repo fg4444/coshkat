@@ -32,6 +32,7 @@ public class AccountController : Controller
     [HttpPost]
     [AllowAnonymous]
     [ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("login")]
     public async Task<IActionResult> Login(LoginViewModel model)
     {
         if (!ModelState.IsValid)
@@ -57,7 +58,7 @@ public class AccountController : Controller
         if (result.IsLockedOut)
             ModelState.AddModelError(string.Empty, "تم قفل الحساب مؤقتاً بسبب محاولات فاشلة متعددة");
         else
-            ModelState.AddModelError(string.Empty, "بيانات الدخول غير صحيحة");
+            ModelState.AddModelError(string.Empty, "بيانات الدخول غير صحيحة أو الحساب غير مفعّل");
 
         return View(model);
     }

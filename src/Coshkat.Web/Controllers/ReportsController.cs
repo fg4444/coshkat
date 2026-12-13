@@ -1,3 +1,4 @@
+using Coshkat.Web.Services;
 using Coshkat.Domain.Entities;
 using Coshkat.Domain.Enums;
 using Coshkat.Infrastructure.Identity;
@@ -26,15 +27,17 @@ public class ReportsController : Controller
     public async Task<IActionResult> Index(ReportFilterViewModel filter)
     {
         var user = await _userManager.GetUserAsync(User);
-        if (user is null) return Challenge();
+        if (user is null || !user.IsActive) return Challenge();
+        if (!User.IsInRole(UserRoles.Admin) && !user.LocationId.HasValue) return Forbid();
 
-        filter.FromDate ??= new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1);
-        filter.ToDate ??= DateTime.UtcNow.Date;
+        filter.FromDate ??= new DateTime(BusinessTime.Today.Year, BusinessTime.Today.Month, 1);
+        filter.ToDate ??= BusinessTime.Today;
+        if (filter.ToDate < filter.FromDate || filter.ToDate >= DateTime.MaxValue.Date || (filter.ToDate.Value - filter.FromDate.Value).TotalDays > 366) return BadRequest("اختر فترة صحيحة لا تتجاوز سنة");
 
         await PopulateLookupsAsync(filter, user);
 
-        var fromUtc = filter.FromDate.Value.Date;
-        var toUtc = filter.ToDate.Value.Date.AddDays(1);
+        var fromUtc = BusinessTime.StartUtc(filter.FromDate.Value);
+        var toUtc = BusinessTime.StartUtc(filter.ToDate.Value.AddDays(1));
 
         var query = _db.Donations
             .Include(d => d.Project).ThenInclude(p => p!.Category)
@@ -94,7 +97,7 @@ public class ReportsController : Controller
                 })
                 .OrderByDescending(r => r.Amount).ToList(),
             "Day" => donations
-                .GroupBy(d => d.Date.Date)
+                .GroupBy(d => BusinessTime.LocalDate(d.Date))
                 .Select(g => new ReportRow { GroupName = g.Key.ToString("yyyy-MM-dd"), Count = g.Count(), Amount = g.Where(x => x.PaymentType != PaymentType.InKind).Sum(x => x.Amount) })
                 .OrderBy(r => r.GroupName).ToList(),
             _ => donations

@@ -1,6 +1,5 @@
-const CACHE = 'coshkat-v2';
+const CACHE = 'coshkat-v3';
 const STATIC = [
-  '/',
   '/offline.html',
   '/manifest.webmanifest',
   '/icons/icon.svg',
@@ -33,6 +32,11 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
 
   // Never intercept auth pages — always hit network fresh
+  if (url.origin !== self.location.origin) return;
+  if (req.mode === 'navigate') {
+    e.respondWith(fetch(req).catch(() => caches.match('/offline.html')));
+    return;
+  }
   if (url.pathname.startsWith('/Account/')) return;
 
   const isStatic = /\.(css|js|woff2?|ttf|svg|png|jpg|ico)$/.test(url.pathname) ||

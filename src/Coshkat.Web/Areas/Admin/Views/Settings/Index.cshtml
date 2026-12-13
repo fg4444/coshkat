@@ -39,22 +39,8 @@
             </div>
 
             <hr class="my-4" />
-            <h5>إعدادات الواتساب (اختياري — DB override)</h5>
-            <p class="text-muted small">بيانات UltraMsg الأساسية تُقرأ من <code>appsettings.json</code>. هذه الحقول للاستخدام المستقبلي (متعدد المستأجرين).</p>
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <label asp-for="WhatsAppApiProvider" class="form-label"></label>
-                    <input asp-for="WhatsAppApiProvider" class="form-control" />
-                </div>
-                <div class="col-md-4">
-                    <label asp-for="WhatsAppApiKey" class="form-label"></label>
-                    <input asp-for="WhatsAppApiKey" class="form-control" dir="ltr" />
-                </div>
-                <div class="col-md-4">
-                    <label asp-for="WhatsAppApiUrl" class="form-label"></label>
-                    <input asp-for="WhatsAppApiUrl" class="form-control" dir="ltr" />
-                </div>
-            </div>
+            <h5>الواتساب</h5>
+            <p class="text-muted">يتولى مسؤول الاستضافة ضبط اتصال الواتساب بشكل آمن. لا تُحفظ مفاتيح الاتصال في هذه الصفحة.</p>
 
             <div class="mt-4">
                 <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> حفظ الإعدادات</button>

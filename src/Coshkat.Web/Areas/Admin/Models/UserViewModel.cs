@@ -34,7 +34,7 @@ public class UserViewModel
 
     [DataType(DataType.Password)]
     [Display(Name = "كلمة المرور")]
-    [StringLength(100, MinimumLength = 6, ErrorMessage = "كلمة المرور 6 أحرف على الأقل")]
+    [StringLength(100, MinimumLength = 12, ErrorMessage = "كلمة المرور 12 حرفًا على الأقل")]
     public string? Password { get; set; }
 
     public IEnumerable<SelectListItem> RoleOptions { get; set; } = [];

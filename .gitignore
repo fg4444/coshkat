@@ -483,3 +483,19 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 .claude/ 
+
+# Local credentials and security maintenance inputs
+.local/
+
+# Security review reports (sensitive; keep out of the public repo)
+reports/
+
+# Media and personal working files
+office-ai-steps/
+*.zip
+*.mp4
+*.jpg
+*.png
+!src/**/wwwroot/**/*.png
+!src/**/wwwroot/**/*.jpg
+logs/

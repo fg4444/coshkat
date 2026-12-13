@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Options;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Coshkat.Web.Services.WhatsApp;
 
@@ -22,12 +24,14 @@ public class UltraMsgWhatsAppService : IWhatsAppService
     {
         if (!_options.Enabled)
         {
-            _logger.LogInformation("WhatsApp disabled — skipping send to {Phone}", phone);
+            _logger.LogInformation("WhatsApp disabled — skipping send");
             return new WhatsAppSendResult(false, "WhatsApp غير مفعّل");
         }
 
         if (string.IsNullOrWhiteSpace(_options.InstanceId) || string.IsNullOrWhiteSpace(_options.Token))
             return new WhatsAppSendResult(false, "بيانات UltraMsg غير مُعدّة");
+        if (!Regex.IsMatch(_options.InstanceId, "^instance[0-9]+$"))
+            return new WhatsAppSendResult(false, "معرّف UltraMsg غير صالح");
 
         var normalized = NormalizePhone(phone);
         if (normalized is null)
@@ -43,33 +47,38 @@ public class UltraMsgWhatsAppService : IWhatsAppService
                 ["body"] = message
             });
 
-            var response = await _http.PostAsync(url, form, ct);
+            using var response = await _http.PostAsync(url, form, ct);
             var body = await response.Content.ReadAsStringAsync(ct);
 
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogWarning("UltraMsg failed {Status}: {Body}", response.StatusCode, body);
+                _logger.LogWarning("UltraMsg failed {Status}", response.StatusCode);
                 return new WhatsAppSendResult(false, $"فشل الإرسال ({(int)response.StatusCode})");
             }
 
-            _logger.LogInformation("UltraMsg sent to {Phone}", normalized);
+            using var json = JsonDocument.Parse(body);
+            if (json.RootElement.ValueKind != JsonValueKind.Object ||
+                !json.RootElement.TryGetProperty("sent", out var sent) ||
+                !(sent.ValueKind == JsonValueKind.True || (sent.ValueKind == JsonValueKind.String && sent.GetString() == "true")))
+                return new WhatsAppSendResult(false, "لم يقبل مزود الواتساب الرسالة");
+            _logger.LogInformation("UltraMsg accepted message");
             return new WhatsAppSendResult(true);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "UltraMsg exception sending to {Phone}", normalized);
-            return new WhatsAppSendResult(false, ex.Message);
+            _logger.LogError("UltraMsg failed with {ErrorType}", ex.GetType().Name);
+            return new WhatsAppSendResult(false, "تعذّر الاتصال بمزود الواتساب");
         }
     }
 
     private string? NormalizePhone(string phone)
     {
-        var digits = new string(phone.Where(char.IsDigit).ToArray());
+        var digits = new string(phone.Where(char.IsAsciiDigit).ToArray());
         if (string.IsNullOrEmpty(digits)) return null;
 
         if (digits.StartsWith("00")) digits = digits[2..];
         if (digits.StartsWith('0')) digits = _options.DefaultCountryCode + digits[1..];
-        if (digits.Length < 9) return null;
+        if (digits.Length < 9 || digits.Length > 15) return null;
         return digits;
     }
 }

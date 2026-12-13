@@ -40,9 +40,10 @@ public class DonationsController : Controller
     public async Task<IActionResult> Index()
     {
         var user = await _userManager.GetUserAsync(User);
-        if (user is null) return Challenge();
+        if (user is null || !user.IsActive) return Challenge();
+        if (!User.IsInRole(UserRoles.Admin) && !user.LocationId.HasValue) return Forbid();
 
-        var today = DateTime.UtcNow.Date;
+        var today = BusinessTime.StartUtc(BusinessTime.Today);
         var tomorrow = today.AddDays(1);
 
         var query = _db.Donations
@@ -79,7 +80,8 @@ public class DonationsController : Controller
     public async Task<IActionResult> Create()
     {
         var user = await _userManager.GetUserAsync(User);
-        if (user is null) return Challenge();
+        if (user is null || !user.IsActive) return Challenge();
+        if (!User.IsInRole(UserRoles.Admin) && !user.LocationId.HasValue) return Forbid();
 
         var vm = new DonationCreateViewModel();
         if (user.LocationId.HasValue && User.IsInRole(UserRoles.Employee))
@@ -96,13 +98,21 @@ public class DonationsController : Controller
     public async Task<IActionResult> Save(DonationCreateViewModel vm)
     {
         var user = await _userManager.GetUserAsync(User);
-        if (user is null) return Challenge();
+        if (user is null || !user.IsActive) return Challenge();
+        if (!User.IsInRole(UserRoles.Admin) && !user.LocationId.HasValue) return Forbid();
 
         if (User.IsInRole(UserRoles.Employee) && user.LocationId.HasValue)
         {
             vm.LocationId = user.LocationId;
             vm.LockLocation = true;
         }
+
+        if (vm.LocationId.HasValue && !AccessScope.CanUseLocation(User, user, vm.LocationId.Value))
+            return Forbid();
+        if (!await _db.Locations.AnyAsync(l => l.Id == vm.LocationId && l.IsActive))
+            ModelState.AddModelError(nameof(vm.LocationId), "الموقع غير متاح");
+        if (vm.PaymentType.HasValue && !Enum.IsDefined(vm.PaymentType.Value))
+            ModelState.AddModelError(nameof(vm.PaymentType), "نوع الدفع غير صحيح");
 
         if (vm.PaymentType == PaymentType.InKind && string.IsNullOrWhiteSpace(vm.InKindDescription))
             ModelState.AddModelError(nameof(vm.InKindDescription), "وصف التبرع العيني مطلوب");
@@ -113,6 +123,7 @@ public class DonationsController : Controller
             return View("Create", vm);
         }
 
+        await using var transaction = await DatabaseWriteLock.BeginAsync(_db);
         var project = await _db.Projects
             .Include(p => p.ProjectLocations)
             .FirstOrDefaultAsync(p => p.Id == vm.ProjectId);
@@ -173,7 +184,6 @@ public class DonationsController : Controller
 
         await _audit.LogAsync("Create", "Donation", donation.Id.ToString(), $"{receipt} — {vm.Amount} — ProjectId={vm.ProjectId}");
 
-        await TrySendWhatsAppAsync(donation);
 
         if (project.AutoCloseOnTarget && project.TargetAmount.HasValue)
         {
@@ -185,10 +195,14 @@ public class DonationsController : Controller
                 project.Status = ProjectStatus.Closed;
                 await _db.SaveChangesAsync();
                 TempData["Success"] = $"تم تسجيل التبرع رقم {receipt} — وتم إقفال المشروع تلقائياً لبلوغ الهدف";
+                if (transaction is not null) await transaction.CommitAsync();
+                await TrySendWhatsAppAsync(donation);
                 return RedirectToAction(nameof(Details), new { id = donation.Id });
             }
         }
 
+        if (transaction is not null) await transaction.CommitAsync();
+        await TrySendWhatsAppAsync(donation);
         TempData["Success"] = $"تم تسجيل التبرع رقم {receipt}";
         return RedirectToAction(nameof(Details), new { id = donation.Id });
     }
@@ -196,7 +210,8 @@ public class DonationsController : Controller
     public async Task<IActionResult> Details(int id)
     {
         var user = await _userManager.GetUserAsync(User);
-        if (user is null) return Challenge();
+        if (user is null || !user.IsActive) return Challenge();
+        if (!User.IsInRole(UserRoles.Admin) && !user.LocationId.HasValue) return Forbid();
 
         var d = await _db.Donations
             .Include(x => x.Project)
@@ -205,7 +220,7 @@ public class DonationsController : Controller
             .FirstOrDefaultAsync(x => x.Id == id);
         if (d is null) return NotFound();
 
-        if (User.IsInRole(UserRoles.Employee) && d.EmployeeId != user.Id)
+        if (!AccessScope.CanReadRecord(User, user, d.LocationId, d.EmployeeId))
             return Forbid();
 
         return View(d);
@@ -214,6 +229,8 @@ public class DonationsController : Controller
     [HttpGet]
     public async Task<IActionResult> ProjectsForLocation(int locationId)
     {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null || !AccessScope.CanUseLocation(User, user, locationId)) return Forbid();
         var projects = await _db.Projects
             .Include(p => p.ProjectLocations)
             .Where(p => p.Status == ProjectStatus.Active &&
@@ -227,10 +244,12 @@ public class DonationsController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("messages")]
     public async Task<IActionResult> ResendWhatsApp(int id)
     {
         var user = await _userManager.GetUserAsync(User);
-        if (user is null) return Challenge();
+        if (user is null || !user.IsActive) return Challenge();
+        if (!User.IsInRole(UserRoles.Admin) && !user.LocationId.HasValue) return Forbid();
 
         var donation = await _db.Donations
             .Include(d => d.Project)
@@ -239,10 +258,11 @@ public class DonationsController : Controller
             .FirstOrDefaultAsync(d => d.Id == id);
         if (donation is null) return NotFound();
 
-        if (User.IsInRole(UserRoles.Employee) && donation.EmployeeId != user.Id)
+        if (!AccessScope.CanReadRecord(User, user, donation.LocationId, donation.EmployeeId))
             return Forbid();
 
         var sent = await TrySendWhatsAppAsync(donation);
+        await _audit.LogAsync("ResendWhatsApp", "Donation", donation.Id.ToString(), $"Accepted={sent}");
         TempData[sent ? "Success" : "Error"] = sent
             ? "تم إرسال الإيصال عبر الواتساب"
             : "تعذّر إرسال الإيصال عبر الواتساب — تحقق من الإعدادات أو الرقم";
@@ -277,7 +297,7 @@ public class DonationsController : Controller
     private async Task PopulateOptionsAsync(DonationCreateViewModel vm, ApplicationUser user)
     {
         var locationsQuery = _db.Locations.Where(l => l.IsActive);
-        if (User.IsInRole(UserRoles.Employee) && user.LocationId.HasValue)
+        if (!User.IsInRole(UserRoles.Admin) && user.LocationId.HasValue)
             locationsQuery = locationsQuery.Where(l => l.Id == user.LocationId.Value);
 
         vm.LocationOptions = await locationsQuery

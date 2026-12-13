@@ -32,9 +32,6 @@ public class SettingsController : AdminBaseController
             ReceiptFooter = settings.ReceiptFooter,
             DefaultCurrency = settings.DefaultCurrency,
             EnableDailyClosing = settings.EnableDailyClosing,
-            WhatsAppApiProvider = settings.WhatsAppApiProvider,
-            WhatsAppApiKey = settings.WhatsAppApiKey,
-            WhatsAppApiUrl = settings.WhatsAppApiUrl
         };
         return View(vm);
     }
@@ -57,9 +54,6 @@ public class SettingsController : AdminBaseController
         settings.ReceiptFooter = vm.ReceiptFooter;
         settings.DefaultCurrency = vm.DefaultCurrency;
         settings.EnableDailyClosing = vm.EnableDailyClosing;
-        settings.WhatsAppApiProvider = vm.WhatsAppApiProvider;
-        settings.WhatsAppApiKey = vm.WhatsAppApiKey;
-        settings.WhatsAppApiUrl = vm.WhatsAppApiUrl;
 
         await _db.SaveChangesAsync();
         await _audit.LogAsync("Update", "SystemSettings", settings.Id.ToString(), $"EnableDailyClosing={vm.EnableDailyClosing}");

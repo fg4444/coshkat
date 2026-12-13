@@ -1,3 +1,4 @@
+using Coshkat.Web.Services;
 using System.Diagnostics;
 using Coshkat.Domain.Entities;
 using Coshkat.Domain.Enums;
@@ -27,13 +28,15 @@ public class HomeController : Controller
     public async Task<IActionResult> Index()
     {
         var user = await _userManager.GetUserAsync(User);
-        if (user is null) return Challenge();
+        if (user is null || !user.IsActive) return Challenge();
+        if (!User.IsInRole(UserRoles.Admin) && !user.LocationId.HasValue) return Forbid();
 
         var now = DateTime.UtcNow;
-        var todayStart = now.Date;
+        var localToday = BusinessTime.LocalDate(now);
+        var todayStart = BusinessTime.StartUtc(localToday);
         var tomorrow = todayStart.AddDays(1);
-        var monthStart = new DateTime(now.Year, now.Month, 1);
-        var yearStart = new DateTime(now.Year, 1, 1);
+        var monthStart = BusinessTime.StartUtc(new DateTime(localToday.Year, localToday.Month, 1));
+        var yearStart = BusinessTime.StartUtc(new DateTime(localToday.Year, 1, 1));
 
         var query = _db.Donations
             .Where(d => d.PaymentType != PaymentType.InKind);
