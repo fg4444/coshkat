@@ -63,6 +63,7 @@
                     @if (isAdmin || isSupervisor)
                     {
                         <a class="@Active(controller == "Reports")" asp-area="" asp-controller="Reports" asp-action="Index"><i class="bi bi-graph-up" aria-hidden="true"></i>التقارير</a>
+                        <a class="@Active(controller == "Supervision")" asp-area="" asp-controller="Supervision" asp-action="Index"><i class="bi bi-person-pin" aria-hidden="true"></i>مواقع الموظفين</a>
                     }
                     @if (isAdmin)
                     {
@@ -96,6 +97,35 @@
         </main>
     }
     <script>
+        // حقول الأرقام: تحوّل الأرقام العربية (١٢٣) لإنجليزية، وتمنع الحروف وتنبّه المستخدم
+        document.querySelectorAll("[data-numeric]").forEach(function (input) {
+            var kind = input.dataset.numeric;
+            var anchor = input.closest(".input-affix") || input;
+            var msg = document.createElement("span");
+            msg.className = "field-error";
+            msg.setAttribute("role", "alert");
+            anchor.insertAdjacentElement("afterend", msg);
+            var timer;
+            function clean() {
+                var raw = input.value
+                    .replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; })
+                    .replace(/[۰-۹]/g, function (d) { return d.charCodeAt(0) - 0x6F0; })
+                    .replace(/[٫,]/g, ".");
+                var v = kind === "phone"
+                    ? raw.replace(/(?!^\+)[^0-9]/g, "")
+                    : raw.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1");
+                var hadText = kind === "phone" ? /[^0-9+\s]/.test(raw) : /[^0-9.]/.test(raw);
+                if (v !== input.value) input.value = v;
+                if (hadText) {
+                    msg.textContent = kind === "phone" ? "لا يمكن إدخال نص في رقم الجوال — أرقام فقط" : "لا يمكن إدخال نص في مكان رقم";
+                    input.classList.add("is-invalid");
+                    clearTimeout(timer);
+                    timer = setTimeout(function () { msg.textContent = ""; input.classList.remove("is-invalid"); }, 3500);
+                }
+            }
+            input.addEventListener("input", clean);
+            clean();
+        });
         document.querySelectorAll("[data-confirm]").forEach(function (el) {
             el.addEventListener(el.tagName === "FORM" ? "submit" : "click", function (e) {
                 if (!confirm(el.dataset.confirm)) e.preventDefault();

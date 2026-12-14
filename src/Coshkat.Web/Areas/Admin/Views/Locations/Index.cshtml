@@ -15,7 +15,7 @@
     <div class="table-wrap">
         <table class="table table--stack">
             <thead>
-                <tr><th>الاسم</th><th>المدينة</th><th>الهاتف</th><th>الحالة</th><th></th></tr>
+                <tr><th>الاسم</th><th>العنوان</th><th>الهاتف</th><th>الحالة</th><th></th></tr>
             </thead>
             <tbody>
             @if (!Model.Any())
@@ -26,7 +26,7 @@
             {
                 <tr>
                     <td class="cell-primary" data-label="الاسم">@loc.Name</td>
-                    <td data-label="المدينة">@(loc.City ?? "—")</td>
+                    <td data-label="العنوان">@(loc.Address ?? "—")</td>
                     <td data-label="الهاتف"><span class="ltr">@(loc.Phone ?? "—")</span></td>
                     <td data-label="الحالة">@if (loc.IsActive) { <span class="badge badge--ok">نشط</span> } else { <span class="badge">معطّل</span> }</td>
                     <td class="cell-actions">

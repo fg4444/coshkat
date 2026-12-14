@@ -1,0 +1,63 @@
+@model Coshkat.Web.Models.Supervision.SupervisionViewModel
+@{ ViewData["Title"] = "مواقع الموظفين"; }
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">مواقع الموظفين</h1>
+        <p class="page-sub">اختر لكل موظف الموقع اللي يشتغل فيه. الموظف يشوف موقعه مباشرة أول ما يسجّل دخول، وما يقدر يغيّره.</p>
+    </div>
+</div>
+
+@if (!Model.LocationOptions.Any())
+{
+    <div class="alert alert--warn" role="status"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>ما فيه مواقع نشطة. أضف موقع من الإدارة ← المواقع أول.</div>
+}
+
+<div class="panel">
+    <div class="table-wrap">
+        <table class="table table--stack">
+            <thead>
+                <tr><th>الموظف</th><th>الموقع الحالي</th><th>تحديد الموقع</th></tr>
+            </thead>
+            <tbody>
+            @if (!Model.Employees.Any())
+            {
+                <tr><td colspan="3" class="table-empty">لا يوجد موظفون نشطون</td></tr>
+            }
+            @foreach (var e in Model.Employees)
+            {
+                <tr>
+                    <td class="cell-primary" data-label="الموظف">
+                        @e.FullName
+                        <div class="faint ltr">@e.Email</div>
+                    </td>
+                    <td data-label="الموقع الحالي">
+                        @if (e.LocationName is null)
+                        {
+                            <span class="badge badge--warn">بدون موقع</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge--ok">@e.LocationName</span>
+                        }
+                    </td>
+                    <td data-label="تحديد الموقع">
+                        <form asp-action="Assign" method="post" class="assign-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="employeeId" value="@e.Id" />
+                            <select name="locationId" class="select" required aria-label="موقع @e.FullName">
+                                <option value="">— اختر الموقع —</option>
+                                @foreach (var l in Model.LocationOptions)
+                                {
+                                    <option value="@l.Value" selected="@(l.Value == e.LocationId?.ToString())">@l.Text</option>
+                                }
+                            </select>
+                            <button type="submit" class="btn btn--primary"><i class="bi bi-check2" aria-hidden="true"></i>حفظ</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

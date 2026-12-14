@@ -5,7 +5,6 @@
     {
         (Value: 2, Label: "شبكة", Icon: "bi-credit-card"),
         (Value: 3, Label: "تحويل بنكي", Icon: "bi-bank"),
-        (Value: 4, Label: "عيني", Icon: "bi-box-seam"),
     };
     var selectedPayment = Model.PaymentType is null ? (int?)null : (int)Model.PaymentType.Value;
 }
@@ -54,9 +53,15 @@
             <label class="field">
                 <span class="field-label">@Html.DisplayNameFor(m => m.Amount)</span>
                 <span class="input-affix">
-                    <input asp-for="Amount" class="input input--big input-num" inputmode="decimal" autocomplete="off" value="@(Model.Amount > 0 ? Model.Amount.ToString("0.##") : "")" />
+                    <input asp-for="Amount" id="amountInput" type="text" class="input input--big input-num" inputmode="decimal" data-numeric="decimal" autocomplete="off" value="@(Model.Amount > 0 ? Model.Amount.ToString("0.##") : "")" />
                     <span class="input-affix-text">ريال</span>
                 </span>
+                <div class="quick-amounts" role="group" aria-label="مبالغ سريعة">
+                    @foreach (var q in new[] { 5, 10, 20, 50, 100 })
+                    {
+                        <button type="button" class="quick-amount" data-amount="@q">@q</button>
+                    }
+                </div>
                 <span asp-validation-for="Amount" class="field-error"></span>
             </label>
 
@@ -74,12 +79,6 @@
                 <span asp-validation-for="PaymentType" class="field-error"></span>
             </fieldset>
 
-            <label class="field" id="inKindRow">
-                <span class="field-label">@Html.DisplayNameFor(m => m.InKindDescription)</span>
-                <input asp-for="InKindDescription" class="input" />
-                <span asp-validation-for="InKindDescription" class="field-error"></span>
-            </label>
-
             <div class="form-grid">
                 <label class="field">
                     <span class="field-label">@Html.DisplayNameFor(m => m.DonorName) <span class="faint">(اختياري)</span></span>
@@ -88,7 +87,7 @@
 
                 <label class="field">
                     <span class="field-label">@Html.DisplayNameFor(m => m.DonorPhone) <span class="faint">(اختياري)</span></span>
-                    <input asp-for="DonorPhone" class="input input-num" type="tel" inputmode="tel" placeholder="05xxxxxxxx" autocomplete="off" />
+                    <input asp-for="DonorPhone" class="input input-num" type="tel" inputmode="tel" data-numeric="phone" maxlength="15" placeholder="05xxxxxxxx" autocomplete="off" />
                     <span class="field-hint"><i class="bi bi-whatsapp" aria-hidden="true"></i> الإيصال يُرسل واتساب لهذا الرقم</span>
                     <span asp-validation-for="DonorPhone" class="field-error"></span>
                 </label>
@@ -113,15 +112,19 @@
         (function () {
             const locSel = document.getElementById('locationSelect');
             const projSel = document.getElementById('projectSelect');
-            const inKindRow = document.getElementById('inKindRow');
             const form = document.getElementById('donationForm');
+            const amount = document.getElementById('amountInput');
 
-            function toggleInKind() {
-                const checked = form.querySelector('input[name="PaymentType"]:checked');
-                inKindRow.classList.toggle('is-hidden', !checked || checked.value !== '4');
-            }
-            form.querySelectorAll('input[name="PaymentType"]').forEach(r => r.addEventListener('change', toggleInKind));
-            toggleInKind();
+            form.querySelectorAll('.quick-amount').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    amount.value = b.dataset.amount;
+                    amount.dispatchEvent(new Event('input', { bubbles: true }));
+                    form.querySelectorAll('.quick-amount').forEach(x => x.classList.toggle('is-selected', x === b));
+                });
+            });
+            amount.addEventListener('input', function () {
+                form.querySelectorAll('.quick-amount').forEach(x => x.classList.toggle('is-selected', x.dataset.amount === amount.value));
+            });
 
             form.addEventListener('submit', function () {
                 const btn = form.querySelector('button[type="submit"]');

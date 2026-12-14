@@ -22,7 +22,7 @@
                 </label>
                 <label class="field">
                     <span class="field-label">@Html.DisplayNameFor(m => m.PhoneNumber)</span>
-                    <input asp-for="PhoneNumber" class="input input-num" type="tel" />
+                    <input asp-for="PhoneNumber" class="input input-num" type="tel" inputmode="tel" data-numeric="phone" maxlength="15" />
                     <span asp-validation-for="PhoneNumber" class="field-error"></span>
                 </label>
                 <label class="field">

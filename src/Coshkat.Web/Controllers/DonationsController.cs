@@ -116,11 +116,10 @@ public class DonationsController : Controller
             return Forbid();
         if (!await _db.Locations.AnyAsync(l => l.Id == vm.LocationId && l.IsActive))
             ModelState.AddModelError(nameof(vm.LocationId), "الموقع غير متاح");
-        if (vm.PaymentType.HasValue && !Enum.IsDefined(vm.PaymentType.Value))
-            ModelState.AddModelError(nameof(vm.PaymentType), "نوع الدفع غير صحيح");
-
-        if (vm.PaymentType == PaymentType.InKind && string.IsNullOrWhiteSpace(vm.InKindDescription))
-            ModelState.AddModelError(nameof(vm.InKindDescription), "وصف التبرع العيني مطلوب");
+        // المسموح فقط: شبكة أو تحويل بنكي (الكاش والعيني ممنوعة)
+        if (vm.PaymentType.HasValue && vm.PaymentType is not (PaymentType.POS or PaymentType.BankTransfer))
+            ModelState.AddModelError(nameof(vm.PaymentType), "نوع الدفع غير مسموح — اختر شبكة أو تحويل بنكي");
+        vm.InKindDescription = null;
 
         if (!ModelState.IsValid)
         {

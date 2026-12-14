@@ -28,7 +28,6 @@ public class LocationsController : AdminBaseController
             Id = loc.Id,
             Name = loc.Name,
             Address = loc.Address,
-            City = loc.City,
             Phone = loc.Phone,
             IsActive = loc.IsActive
         });
@@ -46,7 +45,6 @@ public class LocationsController : AdminBaseController
             {
                 Name = vm.Name,
                 Address = vm.Address,
-                City = vm.City,
                 Phone = vm.Phone,
                 IsActive = vm.IsActive
             });
@@ -58,7 +56,6 @@ public class LocationsController : AdminBaseController
             if (loc is null) return NotFound();
             loc.Name = vm.Name;
             loc.Address = vm.Address;
-            loc.City = vm.City;
             loc.Phone = vm.Phone;
             loc.IsActive = vm.IsActive;
             TempData["Success"] = "تم تحديث الموقع بنجاح";

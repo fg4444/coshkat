@@ -68,12 +68,12 @@ builder.Services.AddControllersWithViews(options =>
     messages.SetMissingBindRequiredValueAccessor(_ => "هذا الحقل مطلوب");
     messages.SetMissingKeyOrValueAccessor(() => "هذا الحقل مطلوب");
     messages.SetMissingRequestBodyRequiredValueAccessor(() => "البيانات المطلوبة غير موجودة");
-    messages.SetAttemptedValueIsInvalidAccessor((value, _) => $"القيمة «{value}» غير صحيحة");
+    messages.SetAttemptedValueIsInvalidAccessor((_, _) => "لا يمكن إدخال نص في مكان رقم");
     messages.SetNonPropertyAttemptedValueIsInvalidAccessor(value => $"القيمة «{value}» غير صحيحة");
     messages.SetUnknownValueIsInvalidAccessor(_ => "القيمة غير صحيحة");
     messages.SetNonPropertyUnknownValueIsInvalidAccessor(() => "القيمة غير صحيحة");
     messages.SetValueIsInvalidAccessor(value => $"القيمة «{value}» غير صحيحة");
-    messages.SetValueMustBeANumberAccessor(_ => "يجب إدخال رقم");
+    messages.SetValueMustBeANumberAccessor(_ => "لا يمكن إدخال نص في مكان رقم");
     messages.SetNonPropertyValueMustBeANumberAccessor(() => "يجب إدخال رقم");
 });
 builder.Services.AddRateLimiter(options =>

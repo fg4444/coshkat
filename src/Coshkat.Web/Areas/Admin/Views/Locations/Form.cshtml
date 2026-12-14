@@ -20,11 +20,6 @@
                     <input asp-for="Name" class="input" />
                     <span asp-validation-for="Name" class="field-error"></span>
                 </label>
-                <label class="field">
-                    <span class="field-label">@Html.DisplayNameFor(m => m.City)</span>
-                    <input asp-for="City" class="input" />
-                    <span asp-validation-for="City" class="field-error"></span>
-                </label>
                 <label class="field span-all">
                     <span class="field-label">@Html.DisplayNameFor(m => m.Address)</span>
                     <input asp-for="Address" class="input" />
@@ -32,7 +27,7 @@
                 </label>
                 <label class="field">
                     <span class="field-label">@Html.DisplayNameFor(m => m.Phone)</span>
-                    <input asp-for="Phone" class="input input-num" type="tel" />
+                    <input asp-for="Phone" class="input input-num" type="tel" inputmode="tel" data-numeric="phone" maxlength="15" />
                     <span asp-validation-for="Phone" class="field-error"></span>
                 </label>
                 <label class="check" style="align-self:end">

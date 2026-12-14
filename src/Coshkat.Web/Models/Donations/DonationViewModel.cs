@@ -32,8 +32,8 @@ public class DonationCreateViewModel
     public string? DonorName { get; set; }
 
     [Display(Name = "جوال المتبرع")]
-    [StringLength(20)]
-    [Phone(ErrorMessage = "رقم الجوال غير صحيح")]
+    [StringLength(15)]
+    [RegularExpression(@"^\+?[0-9]{9,15}$", ErrorMessage = "رقم الجوال لازم يكون أرقام فقط (مثل 05xxxxxxxx)")]
     public string? DonorPhone { get; set; }
 
     [Display(Name = "ملاحظات")]

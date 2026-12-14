@@ -227,6 +227,23 @@ code, .mono { font-family: ui-monospace, "SF Mono", Consolas, "Courier New", mon
 .choice input:active + span { transform: scale(0.97); }
 .choice input:checked + span { border-color: var(--color-primary); background: var(--color-primary-soft); color: var(--color-primary); }
 .choice input:focus-visible + span { box-shadow: var(--focus-ring); }
+.input.is-invalid { border-color: var(--color-danger); background-color: var(--color-danger-soft); }
+/* مبالغ سريعة تحت خانة المبلغ */
+.quick-amounts { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-2); margin-top: var(--space-2); }
+.quick-amount {
+  min-height: var(--control-height); padding: 0 var(--space-2);
+  border: 2px solid transparent; border-radius: var(--radius-pill); background: var(--color-fill);
+  color: var(--color-text); font: inherit; font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums; cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-standard), background-color var(--dur-fast);
+}
+.quick-amount:hover { border-color: var(--color-border); }
+.quick-amount:active { transform: scale(0.95); }
+.quick-amount:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.quick-amount.is-selected { border-color: var(--color-primary); background: var(--color-primary-soft); color: var(--color-primary); }
+/* شاشة المشرف: اختيار الموقع + حفظ في نفس السطر */
+.assign-form { display: flex; gap: var(--space-2); align-items: center; }
+.assign-form .select { flex: 1 1 180px; min-width: 0; }
 .validation-summary-valid { display: none !important; }
 .validation-summary-errors ul { margin: 0; padding-inline-start: var(--space-5); }
 

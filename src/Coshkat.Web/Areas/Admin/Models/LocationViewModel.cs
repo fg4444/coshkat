@@ -15,12 +15,8 @@ public class LocationViewModel
     [Display(Name = "العنوان")]
     public string? Address { get; set; }
 
-    [StringLength(100)]
-    [Display(Name = "المدينة")]
-    public string? City { get; set; }
-
     [StringLength(20)]
-    [Phone(ErrorMessage = "رقم الهاتف غير صحيح")]
+    [RegularExpression(@"^\+?[0-9]{9,15}$", ErrorMessage = "الرقم لازم يكون أرقام فقط (مثل 05xxxxxxxx)")]
     [Display(Name = "الهاتف")]
     public string? Phone { get; set; }
 

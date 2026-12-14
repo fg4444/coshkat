@@ -18,7 +18,7 @@ public class UserViewModel
     public string Email { get; set; } = string.Empty;
 
     [StringLength(20)]
-    [Phone(ErrorMessage = "رقم الجوال غير صحيح")]
+    [RegularExpression(@"^\+?[0-9]{9,15}$", ErrorMessage = "الرقم لازم يكون أرقام فقط (مثل 05xxxxxxxx)")]
     [Display(Name = "الجوال")]
     public string? PhoneNumber { get; set; }
 
