@@ -58,6 +58,7 @@ builder.Services.Configure<WhatsAppOptions>(builder.Configuration.GetSection(Wha
 builder.Services.AddHttpClient<IWhatsAppService, UltraMsgWhatsAppService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<Coshkat.Web.Services.Audit.IAuditService, Coshkat.Web.Services.Audit.AuditService>();
+builder.Services.AddScoped<Coshkat.Web.Services.PasswordResetService>();
 
 builder.Services.AddScoped<AccountScopeFilter>();
 builder.Services.AddControllersWithViews(options =>

@@ -12,10 +12,14 @@ public class UserViewModel
     [Display(Name = "الاسم الكامل")]
     public string FullName { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "البريد الإلكتروني مطلوب")]
+    [Required(ErrorMessage = "اسم المستخدم مطلوب")]
+    [RegularExpression(@"^[A-Za-z0-9._-]{3,50}$", ErrorMessage = "اسم المستخدم: حروف إنجليزية وأرقام فقط (3 إلى 50)، مثل ahmad1")]
+    [Display(Name = "اسم المستخدم")]
+    public string UserName { get; set; } = string.Empty;
+
     [EmailAddress(ErrorMessage = "البريد الإلكتروني غير صحيح")]
-    [Display(Name = "البريد الإلكتروني")]
-    public string Email { get; set; } = string.Empty;
+    [Display(Name = "البريد الإلكتروني (اختياري)")]
+    public string? Email { get; set; }
 
     [StringLength(20)]
     [RegularExpression(@"^\+?[0-9]{9,15}$", ErrorMessage = "الرقم لازم يكون أرقام فقط (مثل 05xxxxxxxx)")]
@@ -45,7 +49,7 @@ public class UserListItemViewModel
 {
     public string Id { get; set; } = string.Empty;
     public string FullName { get; set; } = string.Empty;
-    public string Email { get; set; } = string.Empty;
+    public string UserName { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
     public string? LocationName { get; set; }
     public bool IsActive { get; set; }

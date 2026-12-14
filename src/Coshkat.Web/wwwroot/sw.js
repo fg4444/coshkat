@@ -1,4 +1,4 @@
-const CACHE = 'coshkat-v6';
+const CACHE = 'coshkat-v8';
 const STATIC = [
   '/offline.html',
   '/manifest.webmanifest',

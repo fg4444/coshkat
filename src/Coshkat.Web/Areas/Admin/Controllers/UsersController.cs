@@ -2,6 +2,8 @@ using Coshkat.Domain.Enums;
 using Coshkat.Infrastructure.Identity;
 using Coshkat.Infrastructure.Persistence;
 using Coshkat.Web.Areas.Admin.Models;
+using Coshkat.Web.Models.Account;
+using Coshkat.Web.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -13,11 +15,41 @@ public class UsersController : AdminBaseController
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AppDbContext _db;
+    private readonly PasswordResetService _passwordReset;
 
-    public UsersController(UserManager<ApplicationUser> userManager, AppDbContext db)
+    public UsersController(UserManager<ApplicationUser> userManager, AppDbContext db, PasswordResetService passwordReset)
     {
         _userManager = userManager;
         _db = db;
+        _passwordReset = passwordReset;
+    }
+
+    /// <summary>المدير يعيد تعيين كلمة مرور أي مستخدم (المشرف وغيره)، ما عدا نفسه.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetPassword(string id)
+    {
+        var user = await _userManager.FindByIdAsync(id);
+        if (user is null || !user.IsActive) return NotFound();
+        if (user.Id == _userManager.GetUserId(User))
+        {
+            TempData["Error"] = "لتغيير كلمة مرورك استخدم «كلمة المرور» من القائمة";
+            return RedirectToAction(nameof(Index));
+        }
+        var (temp, error) = await _passwordReset.ResetAsync(user, "Admin");
+        if (temp is null)
+        {
+            TempData["Error"] = error ?? "تعذّر إعادة تعيين كلمة المرور";
+            return RedirectToAction(nameof(Index));
+        }
+        return View("TempPasswordIssued", new TempPasswordViewModel
+        {
+            FullName = user.FullName,
+            UserName = user.UserName ?? "",
+            TempPassword = temp,
+            BackUrl = Url.Action(nameof(Index))!,
+            BackLabel = "المستخدمون"
+        });
     }
 
     public async Task<IActionResult> Index()
@@ -35,7 +67,7 @@ public class UsersController : AdminBaseController
             {
                 Id = u.Id,
                 FullName = u.FullName,
-                Email = u.Email ?? "",
+                UserName = u.UserName ?? "",
                 Role = roles.FirstOrDefault() ?? "—",
                 LocationName = u.Location?.Name,
                 IsActive = u.IsActive
@@ -60,7 +92,8 @@ public class UsersController : AdminBaseController
         {
             Id = u.Id,
             FullName = u.FullName,
-            Email = u.Email ?? "",
+            UserName = u.UserName ?? "",
+            Email = u.Email,
             PhoneNumber = u.PhoneNumber,
             Role = roles.FirstOrDefault() ?? "",
             LocationId = u.LocationId,
@@ -94,8 +127,8 @@ public class UsersController : AdminBaseController
             return await InvalidForm(vm);
         }
         user.FullName = vm.FullName;
-        user.Email = vm.Email;
-        user.UserName = vm.Email;
+        user.UserName = vm.UserName.Trim();
+        user.Email = string.IsNullOrWhiteSpace(vm.Email) ? null : vm.Email.Trim();
         user.PhoneNumber = vm.PhoneNumber;
         user.LocationId = vm.LocationId;
         user.IsActive = vm.IsActive;

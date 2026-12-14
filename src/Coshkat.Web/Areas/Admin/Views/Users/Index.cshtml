@@ -1,5 +1,9 @@
 @model IEnumerable<Coshkat.Web.Areas.Admin.Models.UserListItemViewModel>
-@{ ViewData["Title"] = "المستخدمون"; }
+@inject Microsoft.AspNetCore.Identity.UserManager<Coshkat.Infrastructure.Identity.ApplicationUser> UserManager
+@{
+    ViewData["Title"] = "المستخدمون";
+    var currentUserId = UserManager.GetUserId(User);
+}
 
 <div class="page-head">
     <div>
@@ -15,7 +19,7 @@
     <div class="table-wrap">
         <table class="table table--stack">
             <thead>
-                <tr><th>الاسم</th><th>البريد</th><th>الدور</th><th>الموقع</th><th>الحالة</th><th></th></tr>
+                <tr><th>الاسم</th><th>اسم المستخدم</th><th>الدور</th><th>الموقع</th><th>الحالة</th><th></th></tr>
             </thead>
             <tbody>
             @if (!Model.Any())
@@ -26,12 +30,19 @@
             {
                 <tr>
                     <td class="cell-primary" data-label="الاسم">@u.FullName</td>
-                    <td data-label="البريد"><span class="ltr">@u.Email</span></td>
+                    <td data-label="اسم المستخدم"><span class="ltr">@u.UserName</span></td>
                     <td data-label="الدور"><span class="badge badge--info">@(u.Role switch { UserRoles.Admin => "مدير عام", UserRoles.Supervisor => "مشرف", UserRoles.Employee => "موظف", _ => u.Role })</span></td>
                     <td data-label="الموقع">@(u.LocationName ?? "—")</td>
                     <td data-label="الحالة">@if (u.IsActive) { <span class="badge badge--ok">نشط</span> } else { <span class="badge">معطّل</span> }</td>
                     <td class="cell-actions">
                         <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn--sm btn--outline"><i class="bi bi-pencil" aria-hidden="true"></i>تعديل</a>
+                        @if (u.IsActive && u.Id != currentUserId)
+                        {
+                            <form asp-action="ResetPassword" asp-route-id="@u.Id" method="post" class="inline-form" data-confirm="إعادة تعيين كلمة مرور @u.FullName؟">
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn--sm btn--outline"><i class="bi bi-key" aria-hidden="true"></i>إعادة كلمة المرور</button>
+                            </form>
+                        }
                         @if (u.IsActive)
                         {
                             <form asp-action="Delete" asp-route-id="@u.Id" method="post" class="inline-form" data-confirm="تعطيل المستخدم؟">

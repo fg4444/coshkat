@@ -24,6 +24,12 @@
                     <span asp-validation-for="FullName" class="field-error"></span>
                 </label>
                 <label class="field">
+                    <span class="field-label">@Html.DisplayNameFor(m => m.UserName)</span>
+                    <input asp-for="UserName" class="input input-num" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="مثال: ahmad1" />
+                    <span class="field-hint">يدخل فيه الموظف بدل الإيميل</span>
+                    <span asp-validation-for="UserName" class="field-error"></span>
+                </label>
+                <label class="field">
                     <span class="field-label">@Html.DisplayNameFor(m => m.Email)</span>
                     <input asp-for="Email" class="input input-num" autocomplete="off" />
                     <span asp-validation-for="Email" class="field-error"></span>

@@ -1,7 +1,9 @@
 using Coshkat.Domain.Enums;
 using Coshkat.Infrastructure.Identity;
 using Coshkat.Infrastructure.Persistence;
+using Coshkat.Web.Models.Account;
 using Coshkat.Web.Models.Supervision;
+using Coshkat.Web.Services;
 using Coshkat.Web.Services.Audit;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -18,12 +20,39 @@ public class SupervisionController : Controller
     private readonly AppDbContext _db;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IAuditService _audit;
+    private readonly PasswordResetService _passwordReset;
 
-    public SupervisionController(AppDbContext db, UserManager<ApplicationUser> userManager, IAuditService audit)
+    public SupervisionController(AppDbContext db, UserManager<ApplicationUser> userManager, IAuditService audit, PasswordResetService passwordReset)
     {
         _db = db;
         _userManager = userManager;
         _audit = audit;
+        _passwordReset = passwordReset;
+    }
+
+    /// <summary>المشرف يعيد تعيين كلمة مرور موظف (الموظفين فقط، مو المشرفين ولا المدير).</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetPassword(string employeeId)
+    {
+        var employee = await _userManager.FindByIdAsync(employeeId);
+        if (employee is null || !employee.IsActive || !await _userManager.IsInRoleAsync(employee, UserRoles.Employee))
+            return NotFound();
+
+        var (temp, error) = await _passwordReset.ResetAsync(employee, User.IsInRole(UserRoles.Admin) ? "Admin" : "Supervisor");
+        if (temp is null)
+        {
+            TempData["Error"] = error ?? "تعذّر إعادة تعيين كلمة المرور";
+            return RedirectToAction(nameof(Index));
+        }
+        return View("TempPasswordIssued", new TempPasswordViewModel
+        {
+            FullName = employee.FullName,
+            UserName = employee.UserName ?? "",
+            TempPassword = temp,
+            BackUrl = Url.Action(nameof(Index))!,
+            BackLabel = "الموظفين"
+        });
     }
 
     public async Task<IActionResult> Index()
@@ -43,7 +72,7 @@ public class SupervisionController : Controller
                 {
                     Id = e.Id,
                     FullName = e.FullName,
-                    Email = e.Email ?? "",
+                    UserName = e.UserName ?? "",
                     LocationId = e.LocationId,
                     LocationName = e.LocationId.HasValue && names.TryGetValue(e.LocationId.Value, out var n) ? n : null
                 })

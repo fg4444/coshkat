@@ -63,7 +63,7 @@
                     @if (isAdmin || isSupervisor)
                     {
                         <a class="@Active(controller == "Reports")" asp-area="" asp-controller="Reports" asp-action="Index"><i class="bi bi-graph-up" aria-hidden="true"></i>التقارير</a>
-                        <a class="@Active(controller == "Supervision")" asp-area="" asp-controller="Supervision" asp-action="Index"><i class="bi bi-person-pin" aria-hidden="true"></i>مواقع الموظفين</a>
+                        <a class="@Active(controller == "Supervision")" asp-area="" asp-controller="Supervision" asp-action="Index"><i class="bi bi-person-badge" aria-hidden="true"></i>الموظفين</a>
                     }
                     @if (isAdmin)
                     {

@@ -1,10 +1,10 @@
 @model Coshkat.Web.Models.Supervision.SupervisionViewModel
-@{ ViewData["Title"] = "مواقع الموظفين"; }
+@{ ViewData["Title"] = "الموظفين"; }
 
 <div class="page-head">
     <div>
-        <h1 class="page-title">مواقع الموظفين</h1>
-        <p class="page-sub">اختر لكل موظف الموقع اللي يشتغل فيه. الموظف يشوف موقعه مباشرة أول ما يسجّل دخول، وما يقدر يغيّره.</p>
+        <h1 class="page-title">الموظفين</h1>
+        <p class="page-sub">حدد لكل موظف موقعه، وإذا نسى كلمة المرور اضغط «إعادة تعيين» وأعطه الكلمة المؤقتة.</p>
     </div>
 </div>
 
@@ -17,19 +17,19 @@
     <div class="table-wrap">
         <table class="table table--stack">
             <thead>
-                <tr><th>الموظف</th><th>الموقع الحالي</th><th>تحديد الموقع</th></tr>
+                <tr><th>الموظف</th><th>الموقع الحالي</th><th>تحديد الموقع</th><th>كلمة المرور</th></tr>
             </thead>
             <tbody>
             @if (!Model.Employees.Any())
             {
-                <tr><td colspan="3" class="table-empty">لا يوجد موظفون نشطون</td></tr>
+                <tr><td colspan="4" class="table-empty">لا يوجد موظفون نشطون</td></tr>
             }
             @foreach (var e in Model.Employees)
             {
                 <tr>
                     <td class="cell-primary" data-label="الموظف">
                         @e.FullName
-                        <div class="faint ltr">@e.Email</div>
+                        <div class="faint ltr">@e.UserName</div>
                     </td>
                     <td data-label="الموقع الحالي">
                         @if (e.LocationName is null)
@@ -53,6 +53,13 @@
                                 }
                             </select>
                             <button type="submit" class="btn btn--primary"><i class="bi bi-check2" aria-hidden="true"></i>حفظ</button>
+                        </form>
+                    </td>
+                    <td data-label="كلمة المرور">
+                        <form asp-action="ResetPassword" method="post" class="inline-form" data-confirm="إعادة تعيين كلمة مرور @e.FullName؟ بيطلع من أي جهاز داخل فيه.">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="employeeId" value="@e.Id" />
+                            <button type="submit" class="btn btn--outline"><i class="bi bi-key" aria-hidden="true"></i>إعادة تعيين</button>
                         </form>
                     </td>
                 </tr>

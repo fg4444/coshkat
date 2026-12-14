@@ -4,13 +4,15 @@ namespace Coshkat.Web.Models.Account;
 
 public class ChangePasswordViewModel
 {
-    [Required(ErrorMessage = "كلمة المرور الحالية مطلوبة")]
     [DataType(DataType.Password)]
     [Display(Name = "كلمة المرور الحالية")]
-    public string CurrentPassword { get; set; } = string.Empty;
+    public string? CurrentPassword { get; set; }
+
+    /// <summary>دخل بكلمة مؤقتة من المشرف: ما نطلب الحالية.</summary>
+    public bool Forced { get; set; }
 
     [Required(ErrorMessage = "كلمة المرور الجديدة مطلوبة")]
-    [StringLength(100, MinimumLength = 12, ErrorMessage = "كلمة المرور يجب أن تكون بين 12 و 100 حرفاً")]
+    [StringLength(100, MinimumLength = 12, ErrorMessage = "كلمة المرور لازم تكون 12 خانة على الأقل")]
     [DataType(DataType.Password)]
     [Display(Name = "كلمة المرور الجديدة")]
     public string NewPassword { get; set; } = string.Empty;

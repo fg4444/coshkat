@@ -99,8 +99,21 @@ code, .mono { font-family: ui-monospace, "SF Mono", Consolas, "Courier New", mon
   .nav-toggle-label:hover { background: var(--color-fill); }
   .nav-toggle:checked + .nav-toggle-label { background: var(--color-fill); }
   .nav-toggle:focus-visible + .nav-toggle-label { box-shadow: var(--focus-ring); }
-  .main-nav { display: none; width: 100%; flex-direction: column; align-items: stretch; gap: 2px; margin: 0; padding: var(--space-2) 0 var(--space-3); }
+  /* القائمة تطلع فوق الصفحة (ما تدفها لتحت)، والصفحة خلفها مقفولة لين تسكّر القائمة من نفس الزر */
+  .main-nav {
+    display: none; position: absolute; top: 100%; inset-inline: 0; z-index: 2;
+    flex-direction: column; align-items: stretch; gap: 2px; margin: 0;
+    padding: var(--space-2) var(--space-4) var(--space-4);
+    background: var(--color-surface); border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-lg); border-end-start-radius: var(--radius-lg); border-end-end-radius: var(--radius-lg);
+    max-height: calc(100dvh - var(--header-height) - var(--space-4)); overflow-y: auto; overscroll-behavior: contain;
+  }
   .nav-toggle:checked ~ .main-nav { display: flex; animation: menu-in var(--dur-base) var(--ease-standard); }
+  .app-header:has(.nav-toggle:checked)::after {
+    content: ""; position: absolute; top: 100%; inset-inline: 0; height: 100dvh; z-index: 1;
+    background: rgba(0, 0, 0, 0.35); animation: fade-in var(--dur-base) var(--ease-standard);
+  }
+  html:has(.nav-toggle:checked), body:has(.nav-toggle:checked) { overflow: hidden; }
   .main-nav .nav-link { min-height: var(--control-height); border-radius: var(--radius); font-size: var(--font-size-base); padding: 0 var(--space-4); }
   .nav-sep { width: 100%; height: 1px; margin: var(--space-1) 0; }
   .nav-group-title { display: block; font-size: var(--font-size-xs); color: var(--color-text-faint); padding: var(--space-2) var(--space-3) 0; }
@@ -108,6 +121,7 @@ code, .mono { font-family: ui-monospace, "SF Mono", Consolas, "Courier New", mon
   .main-nav .inline-form .nav-link { width: 100%; }
 }
 @keyframes menu-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* ---------- Page ---------- */
 .page {
@@ -244,6 +258,21 @@ code, .mono { font-family: ui-monospace, "SF Mono", Consolas, "Courier New", mon
 /* شاشة المشرف: اختيار الموقع + حفظ في نفس السطر */
 .assign-form { display: flex; gap: var(--space-2); align-items: center; }
 .assign-form .select { flex: 1 1 180px; min-width: 0; }
+/* شروط كلمة المرور: تتحول للأخضر وهو يكتب */
+.pw-rules { background: var(--color-fill); border-radius: var(--radius); padding: var(--space-3) var(--space-4); }
+.pw-rules ul { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-1); }
+.pw-rules li { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); transition: color var(--dur-fast); }
+.pw-rules li.is-ok { color: var(--color-success); }
+.validation-plain ul { margin: var(--space-1) 0 0; padding-inline-start: var(--space-5); }
+/* كلمة المرور المؤقتة */
+.temp-password { display: grid; gap: var(--space-2); justify-items: stretch; text-align: center; }
+.temp-password-value {
+  display: block; padding: var(--space-4); border-radius: var(--radius); background: var(--color-primary-soft);
+  color: var(--color-primary); font-size: var(--font-size-xl); font-weight: var(--font-weight-bold);
+  letter-spacing: 0.08em; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; user-select: all;
+}
+.empty-state .bi.success-icon { color: var(--color-success); }
+.login-card .empty-state { padding: var(--space-5) 0; display: grid; gap: var(--space-3); }
 .validation-summary-valid { display: none !important; }
 .validation-summary-errors ul { margin: 0; padding-inline-start: var(--space-5); }
 
@@ -425,6 +454,7 @@ a.badge:hover { text-decoration: none; filter: brightness(0.97); }
 
 /* ---------- Login ---------- */
 .login-wrap { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: var(--space-5) var(--space-4); }
+.login-hint { text-align: center; margin: 0; }
 .login-card { width: 100%; max-width: 400px; animation: pop-in var(--dur-slow) var(--ease-standard); }
 .login-brand { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-6); }
 .login-logo { width: 60px; height: 60px; border-radius: 16px; object-fit: contain; background: var(--color-surface); box-shadow: var(--shadow-md); padding: 6px; }

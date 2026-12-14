@@ -10,6 +10,8 @@ public class ApplicationUser : IdentityUser, ITenantEntity
     public int? LocationId { get; set; }
     public Location? Location { get; set; }
     public bool IsActive { get; set; } = true;
+    /// <summary>يتفعّل لما المشرف أو المدير يعيد تعيين كلمة المرور؛ يُجبر المستخدم يغيّرها عند الدخول.</summary>
+    public bool MustChangePassword { get; set; }
     public int TenantId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

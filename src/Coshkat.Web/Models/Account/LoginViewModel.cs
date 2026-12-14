@@ -4,10 +4,10 @@ namespace Coshkat.Web.Models.Account;
 
 public class LoginViewModel
 {
-    [Required(ErrorMessage = "البريد الإلكتروني مطلوب")]
-    [EmailAddress(ErrorMessage = "البريد الإلكتروني غير صحيح")]
-    [Display(Name = "البريد الإلكتروني")]
-    public string Email { get; set; } = string.Empty;
+    [Required(ErrorMessage = "اسم المستخدم مطلوب")]
+    [StringLength(256)]
+    [Display(Name = "اسم المستخدم")]
+    public string UserName { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "كلمة المرور مطلوبة")]
     [DataType(DataType.Password)]

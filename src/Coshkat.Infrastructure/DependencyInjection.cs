@@ -24,14 +24,15 @@ public static class DependencyInjection
         services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
             {
                 options.Password.RequireDigit = true;
-                options.Password.RequireLowercase = false;
-                options.Password.RequireUppercase = false;
+                options.Password.RequireLowercase = true;
+                options.Password.RequireUppercase = true;
                 options.Password.RequireNonAlphanumeric = false;
                 options.Password.RequiredLength = 12;
-                options.User.RequireUniqueEmail = true;
+                options.User.RequireUniqueEmail = false; // الدخول باسم المستخدم، والإيميل اختياري
                 options.SignIn.RequireConfirmedAccount = false;
             })
             .AddEntityFrameworkStores<AppDbContext>()
+            .AddErrorDescriber<Identity.ArabicIdentityErrorDescriber>()
             .AddDefaultTokenProviders();
 
         return services;

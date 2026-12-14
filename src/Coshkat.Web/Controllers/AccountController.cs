@@ -38,7 +38,11 @@ public class AccountController : Controller
         if (!ModelState.IsValid)
             return View(model);
 
-        var user = await _userManager.FindByEmailAsync(model.Email);
+        // الدخول باسم المستخدم. الحسابات القديمة اللي اسمها إيميل تقدر تدخل بالإيميل بعد
+        var login = model.UserName.Trim();
+        var user = await _userManager.FindByNameAsync(login);
+        if (user is null && login.Contains('@'))
+            user = await _userManager.FindByEmailAsync(login);
         if (user is null || !user.IsActive)
         {
             ModelState.AddModelError(string.Empty, "بيانات الدخول غير صحيحة أو الحساب غير مفعّل");
@@ -50,6 +54,8 @@ public class AccountController : Controller
 
         if (result.Succeeded)
         {
+            if (user.MustChangePassword)
+                return RedirectToAction(nameof(ChangePassword));
             if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
                 return Redirect(model.ReturnUrl);
             return RedirectToAction("Index", "Home");
@@ -78,27 +84,67 @@ public class AccountController : Controller
 
     [HttpGet]
     [Authorize]
-    public IActionResult ChangePassword() => View(new ChangePasswordViewModel());
+    public async Task<IActionResult> ChangePassword()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null) return Challenge();
+        return View(new ChangePasswordViewModel { Forced = user.MustChangePassword });
+    }
 
     [HttpPost]
     [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
     {
-        if (!ModelState.IsValid) return View(model);
-
         var user = await _userManager.GetUserAsync(User);
         if (user is null) return Challenge();
 
-        var result = await _userManager.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
+        // الوضع يجي من قاعدة البيانات، مو من الفورم
+        model.Forced = user.MustChangePassword;
+        if (!model.Forced && string.IsNullOrEmpty(model.CurrentPassword))
+            ModelState.AddModelError(nameof(model.CurrentPassword), "كلمة المرور الحالية مطلوبة");
+        if (!ModelState.IsValid) return PasswordRejected(model);
+
+        IdentityResult result;
+        if (model.Forced)
+        {
+            if (await _userManager.CheckPasswordAsync(user, model.NewPassword))
+            {
+                ModelState.AddModelError(nameof(model.NewPassword), "اختر كلمة مرور جديدة غير الكلمة المؤقتة");
+                return PasswordRejected(model);
+            }
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            result = await _userManager.ResetPasswordAsync(user, token, model.NewPassword);
+        }
+        else
+        {
+            result = await _userManager.ChangePasswordAsync(user, model.CurrentPassword!, model.NewPassword);
+        }
+
         if (!result.Succeeded)
         {
             foreach (var e in result.Errors) ModelState.AddModelError(string.Empty, e.Description);
-            return View(model);
+            return PasswordRejected(model);
         }
 
-        await _signInManager.RefreshSignInAsync(user);
-        TempData["Success"] = "تم تغيير كلمة المرور بنجاح";
-        return RedirectToAction("Index", "Home");
+        user.MustChangePassword = false;
+        await _userManager.UpdateAsync(user);
+        await _userManager.UpdateSecurityStampAsync(user);
+        await _signInManager.SignOutAsync();
+        return RedirectToAction(nameof(PasswordChanged));
     }
+
+    private IActionResult PasswordRejected(ChangePasswordViewModel model)
+    {
+        model.CurrentPassword = null;
+        model.NewPassword = string.Empty;
+        model.ConfirmPassword = string.Empty;
+        ViewData["Rejected"] = true;
+        return View(model);
+    }
+
+    /// <summary>بعد قبول كلمة المرور الجديدة: رسالة نجاح وزر يرجعه لتسجيل الدخول.</summary>
+    [HttpGet]
+    [AllowAnonymous]
+    public IActionResult PasswordChanged() => View();
 }

@@ -19,9 +19,9 @@
                 <div asp-validation-summary="ModelOnly" class="alert alert--error" role="alert"></div>
 
                 <label class="field">
-                    <span class="field-label">@Html.DisplayNameFor(m => m.Email)</span>
-                    <input class="input input-num" asp-for="Email" autocomplete="username" autofocus required />
-                    <span asp-validation-for="Email" class="field-error"></span>
+                    <span class="field-label">@Html.DisplayNameFor(m => m.UserName)</span>
+                    <input class="input input-num" asp-for="UserName" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" autofocus required />
+                    <span asp-validation-for="UserName" class="field-error"></span>
                 </label>
 
                 <label class="field">
@@ -36,6 +36,7 @@
                 </label>
 
                 <button type="submit" class="btn btn--primary btn--big btn--block">دخول</button>
+                <p class="field-hint login-hint">نسيت كلمة المرور؟ تواصل مع المشرف يعيد تعيينها لك.</p>
             </form>
         </div>
     </div>
