@@ -50,6 +50,13 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("SupervisorOrAdmin", p => p.RequireRole(
         Coshkat.Domain.Enums.UserRoles.Admin,
         Coshkat.Domain.Enums.UserRoles.Supervisor));
+    options.AddPolicy("FinanceOrAdmin", p => p.RequireRole(
+        Coshkat.Domain.Enums.UserRoles.Admin,
+        Coshkat.Domain.Enums.UserRoles.Finance));
+    options.AddPolicy("DonorExport", p => p.RequireRole(
+        Coshkat.Domain.Enums.UserRoles.Admin,
+        Coshkat.Domain.Enums.UserRoles.Supervisor,
+        Coshkat.Domain.Enums.UserRoles.Finance));
     options.AddPolicy("AnyAuthenticated", p => p.RequireAuthenticatedUser());
 });
 

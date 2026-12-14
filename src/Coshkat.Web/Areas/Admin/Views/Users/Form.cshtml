@@ -52,6 +52,7 @@
                 <label class="field">
                     <span class="field-label">@Html.DisplayNameFor(m => m.LocationId)</span>
                     <select asp-for="LocationId" asp-items="Model.LocationOptions" class="select"><option value="">— بدون —</option></select>
+                    <span class="field-hint">المدير العام والمالية ما يحتاجون موقع.</span>
                     <span asp-validation-for="LocationId" class="field-error"></span>
                 </label>
             </div>

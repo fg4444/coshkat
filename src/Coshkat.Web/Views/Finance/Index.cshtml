@@ -1,0 +1,134 @@
+@model Coshkat.Web.Models.Finance.FinanceViewModel
+@{
+    ViewData["Title"] = "المالية";
+    var f = Model.Filter;
+    var from = f.FromDate?.ToString("yyyy-MM-dd");
+    var to = f.ToDate?.ToString("yyyy-MM-dd");
+    var groups = new (string Title, string Head, List<Coshkat.Web.Models.Finance.FinanceGroupRow> Rows)[]
+    {
+        ("حسب اليوم", "اليوم", Model.ByDay),
+        ("حسب الموقع", "الموقع", Model.ByLocation),
+        ("حسب المشروع", "المشروع", Model.ByProject),
+    };
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">المالية</h1>
+        <p class="page-sub">كل تبرع، وكم دخل للحسابات من الشبكة والتحويل البنكي.</p>
+    </div>
+    <div class="page-actions no-print">
+        <a class="btn btn--primary" asp-action="Excel" asp-route-FromDate="@from" asp-route-ToDate="@to" asp-route-LocationId="@f.LocationId"><i class="bi bi-file-earmark-excel" aria-hidden="true"></i>تصدير التقرير إكسل</a>
+        <a class="btn" asp-action="DonorsExcel" asp-route-fromDate="@from" asp-route-toDate="@to"><i class="bi bi-telephone" aria-hidden="true"></i>أرقام المتبرعين إكسل</a>
+    </div>
+</div>
+
+<form method="get" class="panel no-print">
+    <div class="panel-body stack stack--tight">
+        <div class="form-grid">
+            <label class="field">
+                <span class="field-label">من تاريخ</span>
+                <input type="date" name="FromDate" class="input" value="@from" />
+            </label>
+            <label class="field">
+                <span class="field-label">إلى تاريخ</span>
+                <input type="date" name="ToDate" class="input" value="@to" />
+            </label>
+            <label class="field">
+                <span class="field-label">الموقع</span>
+                <select name="LocationId" asp-items="Model.Locations" class="select"><option value="">— كل المواقع —</option></select>
+            </label>
+        </div>
+        <div class="actions-row actions-row--stretch">
+            <button type="submit" class="btn btn--primary"><i class="bi bi-search" aria-hidden="true"></i>عرض</button>
+            <a asp-action="Index" class="btn">هذا الشهر</a>
+        </div>
+    </div>
+</form>
+
+<div class="stat-grid section-gap">
+    <div class="stat stat--primary">
+        <span class="stat-label">الإجمالي الداخل</span>
+        <span class="stat-value">@Model.Total.ToString("N2")</span>
+        <span class="stat-sub">@Model.Count تبرع</span>
+    </div>
+    <div class="stat"><span class="stat-label">شبكة</span><span class="stat-value">@Model.PosTotal.ToString("N2")</span></div>
+    <div class="stat"><span class="stat-label">تحويل بنكي</span><span class="stat-value">@Model.BankTransferTotal.ToString("N2")</span></div>
+    @if (Model.OtherTotal > 0)
+    {
+        <div class="stat"><span class="stat-label">نقدي (قديم)</span><span class="stat-value">@Model.OtherTotal.ToString("N2")</span></div>
+    }
+</div>
+
+<div class="finance-grid">
+    @foreach (var g in groups)
+    {
+        <section class="panel">
+            <div class="panel-head"><h2 class="panel-title">@g.Title</h2></div>
+            <div class="table-wrap">
+                <table class="table table--stack">
+                    <thead><tr><th>@g.Head</th><th class="num">العدد</th><th class="num">شبكة</th><th class="num">تحويل</th><th class="num">الإجمالي</th></tr></thead>
+                    <tbody>
+                    @if (!g.Rows.Any())
+                    {
+                        <tr><td colspan="5" class="table-empty">لا توجد بيانات</td></tr>
+                    }
+                    @foreach (var r in g.Rows)
+                    {
+                        <tr>
+                            <td class="cell-primary" data-label="@g.Head">@r.Name</td>
+                            <td class="num" data-label="العدد">@r.Count</td>
+                            <td class="num" data-label="شبكة">@r.Pos.ToString("N2")</td>
+                            <td class="num" data-label="تحويل">@r.BankTransfer.ToString("N2")</td>
+                            <td class="num strong" data-label="الإجمالي">@r.Amount.ToString("N2")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+</div>
+
+<section class="panel section-gap">
+    <div class="panel-head"><h2 class="panel-title">كل التبرعات (@Model.Count)</h2></div>
+    <div class="table-wrap">
+        <table class="table table--stack">
+            <thead>
+                <tr><th>الإيصال</th><th>التاريخ</th><th>الموقع</th><th>المشروع</th><th>الموظف</th><th>نوع الدفع</th><th class="num">المبلغ</th></tr>
+            </thead>
+            <tbody>
+            @if (!Model.Donations.Any())
+            {
+                <tr><td colspan="7" class="table-empty">لا توجد تبرعات في الفترة المختارة</td></tr>
+            }
+            @foreach (var d in Model.Donations)
+            {
+                <tr>
+                    <td class="cell-primary ltr" data-label="الإيصال">@d.ReceiptNumber</td>
+                    <td class="ltr" data-label="التاريخ">@d.LocalDate.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td data-label="الموقع">@d.Location</td>
+                    <td data-label="المشروع">@d.Project</td>
+                    <td data-label="الموظف">@d.Employee</td>
+                    <td data-label="نوع الدفع"><span class="badge @(d.PaymentType == "شبكة" ? "badge--primary" : "badge--info")">@d.PaymentType</span></td>
+                    <td class="num strong" data-label="المبلغ">@d.Amount.ToString("N2")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.TotalPages > 1)
+    {
+        <div class="panel-foot pager no-print">
+            @if (f.Page > 1)
+            {
+                <a class="btn btn--sm" asp-action="Index" asp-route-FromDate="@from" asp-route-ToDate="@to" asp-route-LocationId="@f.LocationId" asp-route-Page="@(f.Page - 1)"><i class="bi bi-chevron-right" aria-hidden="true"></i>السابق</a>
+            }
+            <span class="muted">صفحة @f.Page من @Model.TotalPages</span>
+            @if (f.Page < Model.TotalPages)
+            {
+                <a class="btn btn--sm" asp-action="Index" asp-route-FromDate="@from" asp-route-ToDate="@to" asp-route-LocationId="@f.LocationId" asp-route-Page="@(f.Page + 1)">التالي<i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+            }
+        </div>
+    }
+</section>

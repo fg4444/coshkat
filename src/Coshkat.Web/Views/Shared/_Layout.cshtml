@@ -10,7 +10,8 @@
         (await Db.SystemSettings.AsNoTracking().FirstOrDefaultAsync())?.EnableDailyClosing == true;
     var isAdmin = User.IsInRole(Coshkat.Domain.Enums.UserRoles.Admin);
     var isSupervisor = User.IsInRole(Coshkat.Domain.Enums.UserRoles.Supervisor);
-    var roleLabel = isAdmin ? "مدير" : isSupervisor ? "مشرف" : "موظف";
+    var isFinance = User.IsInRole(Coshkat.Domain.Enums.UserRoles.Finance) && !isAdmin;
+    var roleLabel = isAdmin ? "مدير" : isSupervisor ? "مشرف" : isFinance ? "مالية" : "موظف";
     var area = ViewContext.RouteData.Values["area"] as string ?? "";
     var controller = ViewContext.RouteData.Values["controller"] as string ?? "";
     var action = ViewContext.RouteData.Values["action"] as string ?? "";
@@ -53,6 +54,12 @@
                 <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="القائمة" />
                 <label for="nav-toggle" class="nav-toggle-label" aria-hidden="true"><i class="bi bi-list"></i></label>
                 <nav class="main-nav" aria-label="القائمة الرئيسية">
+                    @if (isFinance)
+                    {
+                        <a class="@Active(controller == "Finance")" asp-area="" asp-controller="Finance" asp-action="Index"><i class="bi bi-cash-coin" aria-hidden="true"></i>المالية</a>
+                    }
+                    else
+                    {
                     <a class="@Active(area == "" && controller == "Home")" asp-area="" asp-controller="Home" asp-action="Index"><i class="bi bi-house-door" aria-hidden="true"></i>الرئيسية</a>
                     <a class="@Active(controller == "Donations" && action == "Create")" asp-area="" asp-controller="Donations" asp-action="Create"><i class="bi bi-plus-circle" aria-hidden="true"></i>تسجيل تبرع</a>
                     <a class="@Active(controller == "Donations" && action != "Create")" asp-area="" asp-controller="Donations" asp-action="Index"><i class="bi bi-receipt" aria-hidden="true"></i>التبرعات</a>
@@ -64,6 +71,11 @@
                     {
                         <a class="@Active(controller == "Reports")" asp-area="" asp-controller="Reports" asp-action="Index"><i class="bi bi-graph-up" aria-hidden="true"></i>التقارير</a>
                         <a class="@Active(controller == "Supervision")" asp-area="" asp-controller="Supervision" asp-action="Index"><i class="bi bi-person-badge" aria-hidden="true"></i>الموظفين</a>
+                    }
+                    @if (isAdmin)
+                    {
+                        <a class="@Active(controller == "Finance")" asp-area="" asp-controller="Finance" asp-action="Index"><i class="bi bi-cash-coin" aria-hidden="true"></i>المالية</a>
+                    }
                     }
                     @if (isAdmin)
                     {

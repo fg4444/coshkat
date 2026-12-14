@@ -31,7 +31,7 @@
                 <tr>
                     <td class="cell-primary" data-label="الاسم">@u.FullName</td>
                     <td data-label="اسم المستخدم"><span class="ltr">@u.UserName</span></td>
-                    <td data-label="الدور"><span class="badge badge--info">@(u.Role switch { UserRoles.Admin => "مدير عام", UserRoles.Supervisor => "مشرف", UserRoles.Employee => "موظف", _ => u.Role })</span></td>
+                    <td data-label="الدور"><span class="badge badge--info">@(u.Role switch { UserRoles.Admin => "مدير عام", UserRoles.Supervisor => "مشرف", UserRoles.Employee => "موظف", UserRoles.Finance => "مالية", _ => u.Role })</span></td>
                     <td data-label="الموقع">@(u.LocationName ?? "—")</td>
                     <td data-label="الحالة">@if (u.IsActive) { <span class="badge badge--ok">نشط</span> } else { <span class="badge">معطّل</span> }</td>
                     <td class="cell-actions">

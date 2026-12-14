@@ -464,6 +464,11 @@ a.badge:hover { text-decoration: none; filter: brightness(0.97); }
 .empty-state .bi { font-size: 48px; color: var(--color-text-faint); display: block; margin-bottom: var(--space-4); }
 
 /* ---------- Print ---------- */
+/* ===== Finance ===== */
+.finance-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-4); align-items: start; }
+.finance-grid .panel { margin: 0; }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+
 @media print {
   @page { margin: 10mm; }
   body { background: #fff; color: #000; }

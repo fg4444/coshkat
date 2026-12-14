@@ -6,6 +6,9 @@
         <h1 class="page-title">الموظفين</h1>
         <p class="page-sub">حدد لكل موظف موقعه، وإذا نسى كلمة المرور اضغط «إعادة تعيين» وأعطه الكلمة المؤقتة.</p>
     </div>
+    <div class="page-actions">
+        <a class="btn" asp-controller="Finance" asp-action="DonorsExcel"><i class="bi bi-file-earmark-excel" aria-hidden="true"></i>تصدير أرقام المتبرعين</a>
+    </div>
 </div>
 
 @if (!Model.LocationOptions.Any())

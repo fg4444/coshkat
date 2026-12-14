@@ -108,7 +108,7 @@ public class UsersController : AdminBaseController
     public async Task<IActionResult> Save(UserViewModel vm)
     {
         if (!UserRoles.All.Contains(vm.Role)) ModelState.AddModelError(nameof(vm.Role), "الدور غير صحيح");
-        if (vm.Role != UserRoles.Admin && !vm.LocationId.HasValue)
+        if (vm.Role != UserRoles.Admin && vm.Role != UserRoles.Finance && !vm.LocationId.HasValue)
             ModelState.AddModelError(nameof(vm.LocationId), "يجب تحديد فرع المستخدم");
         if (vm.LocationId.HasValue && !await _db.Locations.AnyAsync(l => l.Id == vm.LocationId && l.IsActive))
             ModelState.AddModelError(nameof(vm.LocationId), "الفرع غير متاح");
@@ -130,7 +130,7 @@ public class UsersController : AdminBaseController
         user.UserName = vm.UserName.Trim();
         user.Email = string.IsNullOrWhiteSpace(vm.Email) ? null : vm.Email.Trim();
         user.PhoneNumber = vm.PhoneNumber;
-        user.LocationId = vm.LocationId;
+        user.LocationId = vm.Role == UserRoles.Finance ? null : vm.LocationId;
         user.IsActive = vm.IsActive;
         var result = isNew ? await _userManager.CreateAsync(user, vm.Password!) : await _userManager.UpdateAsync(user);
         if (!Check(result)) return await InvalidForm(vm);
@@ -195,6 +195,7 @@ public class UsersController : AdminBaseController
                 UserRoles.Admin => "مدير عام",
                 UserRoles.Supervisor => "مشرف",
                 UserRoles.Employee => "موظف",
+                UserRoles.Finance => "مالية",
                 _ => r
             }
         });
