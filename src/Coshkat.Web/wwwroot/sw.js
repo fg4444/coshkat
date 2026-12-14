@@ -1,8 +1,9 @@
-const CACHE = 'coshkat-v9';
+const CACHE = 'coshkat-v10';
 const STATIC = [
   '/offline.html',
   '/manifest.webmanifest',
   '/icons/icon.svg',
+  '/icons/icon-192.png',
   '/css/theme.css',
   '/css/app.css',
   'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css'

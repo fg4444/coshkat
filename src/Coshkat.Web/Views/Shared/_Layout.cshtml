@@ -29,7 +29,7 @@
     <title>@(ViewData["Title"] is string t ? t + " · " : "")كوشكات</title>
     <link rel="manifest" href="~/manifest.webmanifest" />
     <link rel="icon" type="image/png" href="~/images/logo.png" />
-    <link rel="apple-touch-icon" href="~/images/logo.png" />
+    <link rel="apple-touch-icon" href="~/icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="كوشكات" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -38,8 +38,53 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
     <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+    <script>
+        // يعرف إذا الصفحة مفتوحة من التطبيق المثبّت (قبل الرسم عشان ما تومض شاشة التثبيت)
+        (function () {
+            var c = document.documentElement.classList;
+            if (matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches || navigator.standalone === true) c.add("is-app");
+            try { if (localStorage.getItem("pwa-tip-dismissed")) c.add("pwa-tip-dismissed"); } catch (e) { }
+        })();
+    </script>
 </head>
-<body>
+<body class="@(signedIn && !isAdmin && !isFinance ? "needs-app" : "")">
+    @if (signedIn && !isAdmin && !isFinance)
+    {
+        @* الموظف والمشرف: لازم يستخدمون التطبيق المثبّت *@
+        <div class="install-gate" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+            <div class="install-card">
+                <img src="~/icons/icon-192.png" alt="" class="install-icon" width="88" height="88" />
+                <h1 id="installTitle" class="install-title">ثبّت تطبيق كوشكات</h1>
+                <p class="install-sub">النظام يشتغل من التطبيق فقط. ثبّته على جوالك وافتحه من الأيقونة.</p>
+                <button type="button" class="btn btn--primary btn--big btn--block is-hidden" data-install><i class="bi bi-download" aria-hidden="true"></i>ثبّت التطبيق</button>
+                <ol class="install-steps is-hidden" data-steps="ios">
+                    <li>اضغط زر المشاركة <i class="bi bi-box-arrow-up" aria-hidden="true"></i> أسفل المتصفح</li>
+                    <li>اختر «إضافة إلى الشاشة الرئيسية» <i class="bi bi-plus-square" aria-hidden="true"></i></li>
+                    <li>افتح «كوشكات» من الشاشة الرئيسية وسجّل دخولك</li>
+                </ol>
+                <ol class="install-steps is-hidden" data-steps="other">
+                    <li>افتح قائمة المتصفح <i class="bi bi-three-dots-vertical" aria-hidden="true"></i></li>
+                    <li>اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»</li>
+                    <li>افتح «كوشكات» من الشاشة الرئيسية</li>
+                </ol>
+                <p class="install-done is-hidden" data-installed><i class="bi bi-check-circle-fill" aria-hidden="true"></i>تم التثبيت. افتح «كوشكات» من الشاشة الرئيسية.</p>
+                <form method="post" asp-area="" asp-controller="Account" asp-action="Logout" class="install-logout">
+                    <button type="submit" class="btn btn--ghost btn--sm"><i class="bi bi-box-arrow-left" aria-hidden="true"></i>خروج</button>
+                </form>
+            </div>
+        </div>
+    }
+    else if (signedIn)
+    {
+        @* المدير والمالية: التطبيق اختياري *@
+        <div class="pwa-tip no-print" role="status">
+            <img src="~/icons/icon-192.png" alt="" width="36" height="36" />
+            <span class="pwa-tip-text">تقدر تثبّت كوشكات كتطبيق على جهازك</span>
+            <button type="button" class="btn btn--primary btn--sm is-hidden" data-install>تثبيت</button>
+            <button type="button" class="btn btn--ghost btn--sm is-hidden" data-howto>كيف؟</button>
+            <button type="button" class="btn btn--icon btn--ghost" data-dismiss-tip aria-label="إخفاء"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
+    }
     @if (signedIn)
     {
         <header class="app-header no-print">
@@ -143,6 +188,49 @@
                 if (!confirm(el.dataset.confirm)) e.preventDefault();
             });
         });
+        // تثبيت التطبيق (PWA)
+        (function () {
+            var root = document.documentElement;
+            if (root.classList.contains("is-app")) return;
+            var ua = navigator.userAgent;
+            var ios = /iPhone|iPad|iPod/.test(ua) || (ua.indexOf("Macintosh") > -1 && navigator.maxTouchPoints > 1);
+            var deferred = null;
+            function show(el) { if (el) el.classList.remove("is-hidden"); }
+            function hide(el) { if (el) el.classList.add("is-hidden"); }
+            var steps = document.querySelector('[data-steps="' + (ios ? "ios" : "other") + '"]');
+            show(steps);
+            document.querySelectorAll("[data-howto]").forEach(show);
+            window.addEventListener("beforeinstallprompt", function (e) {
+                e.preventDefault();
+                deferred = e;
+                document.querySelectorAll("[data-install]").forEach(show);
+                document.querySelectorAll("[data-howto]").forEach(hide);
+                hide(steps);
+            });
+            document.querySelectorAll("[data-install]").forEach(function (b) {
+                b.addEventListener("click", function () {
+                    if (!deferred) return;
+                    deferred.prompt();
+                    deferred.userChoice.finally(function () { deferred = null; });
+                });
+            });
+            window.addEventListener("appinstalled", function () {
+                document.querySelectorAll("[data-install]").forEach(hide);
+                hide(steps);
+                show(document.querySelector("[data-installed]"));
+            });
+            document.querySelectorAll("[data-howto]").forEach(function (b) {
+                b.addEventListener("click", function () {
+                    alert(ios ? "من Safari: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»." : "من قائمة المتصفح (⋮) اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».");
+                });
+            });
+            document.querySelectorAll("[data-dismiss-tip]").forEach(function (b) {
+                b.addEventListener("click", function () {
+                    try { localStorage.setItem("pwa-tip-dismissed", "1"); } catch (e) { }
+                    root.classList.add("pwa-tip-dismissed");
+                });
+            });
+        })();
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", function () {
                 navigator.serviceWorker.register("/sw.js").catch(function () { });

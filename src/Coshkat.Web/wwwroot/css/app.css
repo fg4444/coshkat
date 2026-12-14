@@ -469,6 +469,45 @@ a.badge:hover { text-decoration: none; filter: brightness(0.97); }
 .finance-grid .panel { margin: 0; }
 .pager { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 
+/* ===== PWA: شاشة التثبيت (موظف/مشرف) + تلميح اختياري (مدير/مالية) ===== */
+.install-gate {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: center;
+  padding: var(--space-5) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));
+  background: var(--color-bg); overflow-y: auto;
+}
+html.is-app .install-gate { display: none; }
+html:not(.is-app) body.needs-app { overflow: hidden; }
+html:not(.is-app) body.needs-app > .app-header,
+html:not(.is-app) body.needs-app > main { visibility: hidden; }
+.install-card {
+  width: 100%; max-width: 400px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-4);
+  animation: fade-in var(--dur-base, .25s) var(--ease-standard, ease);
+}
+.install-icon { width: 88px; height: 88px; border-radius: 22px; box-shadow: var(--shadow-lg); }
+.install-title { font-size: var(--font-size-xl); font-weight: 700; margin: 0; }
+.install-sub { color: var(--color-text-muted); margin: 0; line-height: 1.7; }
+.install-steps {
+  width: 100%; margin: 0; padding: var(--space-4); padding-inline-start: var(--space-6);
+  text-align: start; line-height: 1.9; border-radius: var(--radius-lg);
+  background: var(--color-surface); box-shadow: var(--shadow-card);
+}
+.install-steps .bi { color: var(--color-primary); margin-inline-start: 4px; }
+.install-done { color: var(--color-success); font-weight: 600; margin: 0; }
+.install-done .bi { margin-inline-end: 6px; }
+.install-logout { margin-top: var(--space-2); }
+
+.pwa-tip {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-primary-soft); color: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+.pwa-tip img { border-radius: 9px; flex: none; }
+.pwa-tip-text { flex: 1; }
+html.is-app .pwa-tip, html.pwa-tip-dismissed .pwa-tip { display: none; }
+
 @media print {
   @page { margin: 10mm; }
   body { background: #fff; color: #000; }
