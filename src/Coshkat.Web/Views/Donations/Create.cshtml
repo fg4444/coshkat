@@ -6,7 +6,12 @@
         (Value: 2, Label: "شبكة", Icon: "bi-credit-card"),
         (Value: 3, Label: "تحويل بنكي", Icon: "bi-bank"),
     };
-    var selectedPayment = Model.PaymentType is null ? (int?)null : (int)Model.PaymentType.Value;
+    var transferAccounts = new[]
+    {
+        (Name: "حساب الصدقات", Iban: "SA5080000374608010666632", Qr: "rajhi-sadaqat"),
+        (Name: "حساب الزكاة", Iban: "SA7280000374608010666624", Qr: "rajhi-zakat"),
+    };
+    var selectedPayment =Model.PaymentType is null ? (int?)null : (int)Model.PaymentType.Value;
 }
 
 <div class="narrow">
@@ -79,6 +84,21 @@
                 <span asp-validation-for="PaymentType" class="field-error"></span>
             </fieldset>
 
+            <section class="transfer-accounts" data-transfer-accounts hidden="@(selectedPayment != 3)" aria-label="حسابات التحويل">
+                <p class="transfer-accounts-head"><i class="bi bi-bank" aria-hidden="true"></i>مصرف الراجحي، خل المتبرع يمسح الباركود أو ينسخ الآيبان</p>
+                <div class="transfer-grid">
+                    @foreach (var acc in transferAccounts)
+                    {
+                        <div class="transfer-card">
+                            <span class="transfer-name">@acc.Name</span>
+                            <img src="~/images/qr/@(acc.Qr).svg" alt="باركود @acc.Name" class="transfer-qr" width="180" height="180" />
+                            <span class="transfer-iban" dir="ltr">@acc.Iban</span>
+                            <button type="button" class="btn btn--outline btn--block" data-copy="@acc.Iban"><i class="bi bi-copy" aria-hidden="true"></i>نسخ الآيبان</button>
+                        </div>
+                    }
+                </div>
+            </section>
+
             <div class="form-grid">
                 <label class="field">
                     <span class="field-label">@Html.DisplayNameFor(m => m.DonorName) <span class="faint">(اختياري)</span></span>
@@ -124,6 +144,19 @@
             });
             amount.addEventListener('input', function () {
                 form.querySelectorAll('.quick-amount').forEach(x => x.classList.toggle('is-selected', x.dataset.amount === amount.value));
+            });
+
+            const transfer = form.querySelector('[data-transfer-accounts]');
+            form.querySelectorAll('input[name="PaymentType"]').forEach(function (r) {
+                r.addEventListener('change', function () { transfer.hidden = !(r.checked && r.value === '3'); });
+            });
+            form.querySelectorAll('[data-copy]').forEach(function (b) {
+                const label = b.innerHTML;
+                b.addEventListener('click', async function () {
+                    try { await navigator.clipboard.writeText(b.dataset.copy); b.innerHTML = '<i class="bi bi-check2" aria-hidden="true"></i>تم النسخ'; }
+                    catch { b.innerHTML = 'انسخه يدوياً'; }
+                    setTimeout(() => { b.innerHTML = label; }, 1800);
+                });
             });
 
             form.addEventListener('submit', function () {

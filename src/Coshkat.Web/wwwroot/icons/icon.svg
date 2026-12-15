@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#0d6efd"/>
-  <path fill="#fff" d="M256 432s-160-88-160-220c0-52 38-92 90-92 32 0 58 16 70 40 12-24 38-40 70-40 52 0 90 40 90 92 0 132-160 220-160 220z"/>
-  <text x="256" y="285" font-family="Tajawal, Arial" font-size="72" font-weight="700" text-anchor="middle" fill="#0d6efd">ك</text>
+  <rect width="512" height="512" rx="112" fill="#0071e3"/>
+  <g transform="translate(64 64) scale(16)" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+    <path d="M3 6.5L4.5 3h15L21 6.5m-18 0a2.25 2.25 0 0 0 4.5 0a2.25 2.25 0 0 0 4.5 0a2.25 2.25 0 0 0 4.5 0a2.25 2.25 0 0 0 4.5 0M5.625 14h12.75A2.625 2.625 0 0 1 21 16.625v1.75A2.625 2.625 0 0 1 18.375 21H5.625A2.625 2.625 0 0 1 3 18.375v-1.75A2.625 2.625 0 0 1 5.625 14M9 3L7.75 6.5M15 3l1.25 3.5m-11 2.25V14m13.5-5.25V14"/>
+  </g>
 </svg>

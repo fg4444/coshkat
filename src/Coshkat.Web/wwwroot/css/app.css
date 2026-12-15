@@ -508,6 +508,16 @@ html:not(.is-app) body.needs-app > main { visibility: hidden; }
 .pwa-tip-text { flex: 1; }
 html.is-app .pwa-tip, html.pwa-tip-dismissed .pwa-tip { display: none; }
 
+/* ── Bank transfer accounts (shown when "تحويل بنكي" is picked) ── */
+.transfer-accounts { background: var(--color-surface-muted); border-radius: var(--radius-lg); padding: var(--space-4); display: grid; gap: var(--space-3); }
+.transfer-accounts[hidden] { display: none; }
+.transfer-accounts-head { margin: 0; display: flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-sm); color: var(--color-text-muted); }
+.transfer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-3); }
+.transfer-card { background: var(--color-surface); border-radius: var(--radius-lg); padding: var(--space-4); display: grid; justify-items: center; gap: var(--space-2); text-align: center; }
+.transfer-name { font-weight: var(--font-weight-semibold); }
+.transfer-qr { width: 180px; height: 180px; border-radius: var(--radius-sm); background: #ffffff; padding: var(--space-1); image-rendering: pixelated; }
+.transfer-iban { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--font-size-sm); letter-spacing: .02em; word-break: break-all; }
+
 @media print {
   @page { margin: 10mm; }
   body { background: #fff; color: #000; }
