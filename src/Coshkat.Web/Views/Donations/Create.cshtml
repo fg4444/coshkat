@@ -33,8 +33,7 @@
                     <span class="field-label">@Html.DisplayNameFor(m => m.LocationId)</span>
                     @if (Model.LockLocation)
                     {
-                        <input class="input" id="locationSelect" disabled
-                               value="@(Model.LocationOptions.FirstOrDefault(o => o.Value == Model.LocationId?.ToString())?.Text)" />
+                        <span class="field-static" id="locationSelect" data-locked><i class="bi bi-geo-alt" aria-hidden="true"></i>@Model.LocationName</span>
                         <input type="hidden" asp-for="LocationId" />
                     }
                     else
@@ -48,9 +47,17 @@
 
                 <label class="field">
                     <span class="field-label">@Html.DisplayNameFor(m => m.ProjectId)</span>
-                    <select asp-for="ProjectId" asp-items="Model.ProjectOptions" class="select" id="projectSelect">
-                        <option value="">— اختر المشروع —</option>
-                    </select>
+                    @if (Model.LockProject)
+                    {
+                        <span class="field-static"><i class="bi bi-flag" aria-hidden="true"></i>@Model.ProjectName</span>
+                        <input type="hidden" asp-for="ProjectId" />
+                    }
+                    else
+                    {
+                        <select asp-for="ProjectId" asp-items="Model.ProjectOptions" class="select" id="projectSelect">
+                            <option value="">— اختر المشروع —</option>
+                        </select>
+                    }
                     <span asp-validation-for="ProjectId" class="field-error"></span>
                 </label>
             </div>
@@ -164,7 +171,7 @@
                 setTimeout(() => { btn.disabled = true; }, 0);
             });
 
-            if (!locSel.disabled) {
+            if (locSel && projSel && locSel.tagName === 'SELECT') {
                 locSel.addEventListener('change', async function () {
                     projSel.innerHTML = '<option value="">— اختر المشروع —</option>';
                     if (!this.value) return;

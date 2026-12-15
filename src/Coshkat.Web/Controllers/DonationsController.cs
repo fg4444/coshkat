@@ -88,8 +88,12 @@ public class DonationsController : Controller
         {
             vm.LocationId = user.LocationId;
             vm.LockLocation = true;
+            vm.ProjectId = user.ProjectId;
+            vm.LockProject = true;
         }
         await PopulateOptionsAsync(vm, user);
+        if (vm.LockProject && !vm.ProjectOptions.Any(o => o.Value == vm.ProjectId?.ToString()))
+            return View("NotAssigned");
         if (!vm.LocationId.HasValue && vm.LocationOptions.Count() == 1)
         {
             vm.LocationId = int.Parse(vm.LocationOptions.First().Value);
@@ -108,8 +112,12 @@ public class DonationsController : Controller
 
         if (User.IsInRole(UserRoles.Employee) && user.LocationId.HasValue)
         {
+            // الموقع والمشروع يحددهم المشرف؛ نتجاهل أي قيمة جاية من النموذج
             vm.LocationId = user.LocationId;
             vm.LockLocation = true;
+            vm.ProjectId = user.ProjectId;
+            vm.LockProject = true;
+            if (!vm.ProjectId.HasValue) return RedirectToAction(nameof(Create));
         }
 
         if (vm.LocationId.HasValue && !AccessScope.CanUseLocation(User, user, vm.LocationId.Value))
@@ -320,5 +328,8 @@ public class DonationsController : Controller
                 .Select(p => new SelectListItem { Value = p.Id.ToString(), Text = p.Name })
                 .ToListAsync();
         }
+
+        vm.LocationName = vm.LocationOptions.FirstOrDefault(o => o.Value == vm.LocationId?.ToString())?.Text;
+        vm.ProjectName = vm.ProjectOptions.FirstOrDefault(o => o.Value == vm.ProjectId?.ToString())?.Text;
     }
 }

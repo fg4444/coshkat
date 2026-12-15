@@ -256,7 +256,7 @@ code, .mono { font-family: ui-monospace, "SF Mono", Consolas, "Courier New", mon
 .quick-amount:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .quick-amount.is-selected { border-color: var(--color-primary); background: var(--color-primary-soft); color: var(--color-primary); }
 /* شاشة المشرف: اختيار الموقع + حفظ في نفس السطر */
-.assign-form { display: flex; gap: var(--space-2); align-items: center; }
+.assign-form { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .assign-form .select { flex: 1 1 180px; min-width: 0; }
 /* شروط كلمة المرور: تتحول للأخضر وهو يكتب */
 .pw-rules { background: var(--color-fill); border-radius: var(--radius); padding: var(--space-3) var(--space-4); }
@@ -507,6 +507,10 @@ html:not(.is-app) body.needs-app > main { visibility: hidden; }
 .pwa-tip img { border-radius: 9px; flex: none; }
 .pwa-tip-text { flex: 1; }
 html.is-app .pwa-tip, html.pwa-tip-dismissed .pwa-tip { display: none; }
+
+/* Fixed value set by the supervisor (location / project) */
+.field-static { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-3); border-radius: var(--radius); background: var(--color-primary-soft); color: var(--color-text); font-weight: var(--font-weight-semibold); }
+.field-static .bi { color: var(--color-primary); }
 
 /* ── Bank transfer accounts (shown when "تحويل بنكي" is picked) ── */
 .transfer-accounts { background: var(--color-surface-muted); border-radius: var(--radius-lg); padding: var(--space-4); display: grid; gap: var(--space-3); }

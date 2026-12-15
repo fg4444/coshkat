@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1 class="page-title">الموظفين</h1>
-        <p class="page-sub">حدد لكل موظف موقعه، وإذا نسى كلمة المرور اضغط «إعادة تعيين» وأعطه الكلمة المؤقتة.</p>
+        <p class="page-sub">حدد لكل موظف موقعه ومشروعه (يظهرون له ثابتين في صفحة التبرع)، وإذا نسى كلمة المرور اضغط «إعادة تعيين» وأعطه الكلمة المؤقتة.</p>
     </div>
     <div class="page-actions">
         <a class="btn" asp-controller="Finance" asp-action="DonorsExcel"><i class="bi bi-file-earmark-excel" aria-hidden="true"></i>تصدير أرقام المتبرعين</a>
@@ -20,7 +20,7 @@
     <div class="table-wrap">
         <table class="table table--stack">
             <thead>
-                <tr><th>الموظف</th><th>الموقع الحالي</th><th>تحديد الموقع</th><th>كلمة المرور</th></tr>
+                <tr><th>الموظف</th><th>الحالي</th><th>تحديد الموقع والمشروع</th><th>كلمة المرور</th></tr>
             </thead>
             <tbody>
             @if (!Model.Employees.Any())
@@ -34,7 +34,7 @@
                         @e.FullName
                         <div class="faint ltr">@e.UserName</div>
                     </td>
-                    <td data-label="الموقع الحالي">
+                    <td data-label="الحالي">
                         @if (e.LocationName is null)
                         {
                             <span class="badge badge--warn">بدون موقع</span>
@@ -43,16 +43,31 @@
                         {
                             <span class="badge badge--ok">@e.LocationName</span>
                         }
+                        @if (e.ProjectName is null)
+                        {
+                            <span class="badge badge--warn">بدون مشروع</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge--ok">@e.ProjectName</span>
+                        }
                     </td>
-                    <td data-label="تحديد الموقع">
+                    <td data-label="تحديد الموقع والمشروع">
                         <form asp-action="Assign" method="post" class="assign-form">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="employeeId" value="@e.Id" />
-                            <select name="locationId" class="select" required aria-label="موقع @e.FullName">
+                            <select name="locationId" class="select" required aria-label="موقع @e.FullName" data-location>
                                 <option value="">— اختر الموقع —</option>
                                 @foreach (var l in Model.LocationOptions)
                                 {
                                     <option value="@l.Value" selected="@(l.Value == e.LocationId?.ToString())">@l.Text</option>
+                                }
+                            </select>
+                            <select name="projectId" class="select" required aria-label="مشروع @e.FullName" data-project>
+                                <option value="">— اختر المشروع —</option>
+                                @foreach (var pr in Model.ProjectOptions)
+                                {
+                                    <option value="@pr.Id" data-locations="@(pr.AllLocations ? "all" : string.Join(",", pr.LocationIds))" selected="@(pr.Id == e.ProjectId)">@pr.Name</option>
                                 }
                             </select>
                             <button type="submit" class="btn btn--primary"><i class="bi bi-check2" aria-hidden="true"></i>حفظ</button>
@@ -71,3 +86,26 @@
         </table>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            // يخفي المشاريع غير المتاحة في الموقع المختار
+            document.querySelectorAll('.assign-form').forEach(function (f) {
+                const loc = f.querySelector('[data-location]');
+                const proj = f.querySelector('[data-project]');
+                function filter() {
+                    Array.from(proj.options).forEach(function (o) {
+                        if (!o.value) return;
+                        const list = o.dataset.locations;
+                        const ok = !loc.value || list === 'all' || list.split(',').includes(loc.value);
+                        o.hidden = !ok; o.disabled = !ok;
+                        if (!ok && o.selected) proj.value = '';
+                    });
+                }
+                loc.addEventListener('change', filter);
+                filter();
+            });
+        })();
+    </script>
+}

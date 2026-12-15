@@ -60,10 +60,23 @@ public class SupervisionController : Controller
         var employees = await _userManager.GetUsersInRoleAsync(UserRoles.Employee);
         var locations = await _db.Locations.Where(l => l.IsActive).OrderBy(l => l.Name).ToListAsync();
         var names = locations.ToDictionary(l => l.Id, l => l.Name);
+        var projects = await _db.Projects
+            .Include(p => p.ProjectLocations)
+            .Where(p => p.Status == ProjectStatus.Active)
+            .OrderBy(p => p.Name)
+            .ToListAsync();
+        var projectNames = projects.ToDictionary(p => p.Id, p => p.Name);
 
         var vm = new SupervisionViewModel
         {
             LocationOptions = locations.Select(l => new SelectListItem { Value = l.Id.ToString(), Text = l.Name }).ToList(),
+            ProjectOptions = projects.Select(p => new SupervisionProjectOption
+            {
+                Id = p.Id,
+                Name = p.Name,
+                AllLocations = p.IsAvailableInAllLocations,
+                LocationIds = p.ProjectLocations.Select(pl => pl.LocationId).ToList()
+            }).ToList(),
             Employees = employees
                 .Where(e => e.IsActive)
                 .OrderBy(e => e.LocationId.HasValue)
@@ -74,7 +87,9 @@ public class SupervisionController : Controller
                     FullName = e.FullName,
                     UserName = e.UserName ?? "",
                     LocationId = e.LocationId,
-                    LocationName = e.LocationId.HasValue && names.TryGetValue(e.LocationId.Value, out var n) ? n : null
+                    LocationName = e.LocationId.HasValue && names.TryGetValue(e.LocationId.Value, out var n) ? n : null,
+                    ProjectId = e.ProjectId,
+                    ProjectName = e.ProjectId.HasValue && projectNames.TryGetValue(e.ProjectId.Value, out var pn) ? pn : null
                 })
                 .ToList()
         };
@@ -83,7 +98,7 @@ public class SupervisionController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Assign(string employeeId, int? locationId)
+    public async Task<IActionResult> Assign(string employeeId, int? locationId, int? projectId)
     {
         var employee = await _userManager.FindByIdAsync(employeeId);
         if (employee is null || !employee.IsActive || !await _userManager.IsInRoleAsync(employee, UserRoles.Employee))
@@ -95,24 +110,41 @@ public class SupervisionController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        if (employee.LocationId == locationId)
+        var project = projectId.HasValue
+            ? await _db.Projects.Include(p => p.ProjectLocations).FirstOrDefaultAsync(p => p.Id == projectId)
+            : null;
+        if (project is null || project.Status != ProjectStatus.Active)
         {
-            TempData["Success"] = $"{employee.FullName} على نفس الموقع";
+            TempData["Error"] = "اختر مشروعاً نشطاً للموظف";
+            return RedirectToAction(nameof(Index));
+        }
+        if (!project.IsAvailableInAllLocations && !project.ProjectLocations.Any(pl => pl.LocationId == locationId))
+        {
+            TempData["Error"] = $"مشروع «{project.Name}» غير متاح في هذا الموقع";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (employee.LocationId == locationId && employee.ProjectId == projectId)
+        {
+            TempData["Success"] = $"{employee.FullName} على نفس الموقع والمشروع";
             return RedirectToAction(nameof(Index));
         }
 
         var oldLocation = employee.LocationId;
+        var oldProject = employee.ProjectId;
         employee.LocationId = locationId;
+        employee.ProjectId = projectId;
         var result = await _userManager.UpdateAsync(employee);
         if (!result.Succeeded)
         {
-            TempData["Error"] = "تعذّر حفظ موقع الموظف";
+            TempData["Error"] = "تعذّر حفظ موقع ومشروع الموظف";
             return RedirectToAction(nameof(Index));
         }
 
-        await _audit.LogAsync("AssignLocation", "User", employee.Id, $"Location {oldLocation?.ToString() ?? "-"} → {locationId}");
+        await _audit.LogAsync("AssignLocation", "User", employee.Id,
+            $"Location {oldLocation?.ToString() ?? "-"} → {locationId}; Project {oldProject?.ToString() ?? "-"} → {projectId}");
         var locName = await _db.Locations.Where(l => l.Id == locationId).Select(l => l.Name).FirstAsync();
-        TempData["Success"] = $"تم تحديد موقع {employee.FullName}: {locName}";
+        TempData["Success"] = $"تم تحديد {employee.FullName}: {locName} · {project.Name}";
         return RedirectToAction(nameof(Index));
     }
 }

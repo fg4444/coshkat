@@ -43,6 +43,9 @@ public class DonationCreateViewModel
     public IEnumerable<SelectListItem> LocationOptions { get; set; } = [];
     public IEnumerable<SelectListItem> ProjectOptions { get; set; } = [];
     public bool LockLocation { get; set; }
+    public bool LockProject { get; set; }
+    public string? LocationName { get; set; }
+    public string? ProjectName { get; set; }
 }
 
 public class DonationListItemViewModel
